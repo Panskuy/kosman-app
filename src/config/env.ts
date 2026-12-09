@@ -6,6 +6,8 @@ const schema = z.object({
   DATABASE_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32, "Minimal 32 karakter. Buat dengan: openssl rand -base64 32"),
   BETTER_AUTH_URL: z.url(),
+  // Folder penyimpanan file upload (foto kamar, KTP, bukti bayar). Di luar folder public/.
+  UPLOAD_DIR: z.string().min(1).default("./storage"),
 });
 
 const parsed = schema.safeParse(process.env);

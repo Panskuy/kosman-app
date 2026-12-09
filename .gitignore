@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# file upload (foto kamar, KTP, bukti bayar)
+/storage
+
 # dokumen proyek (berisi data pribadi anggota tim, simpan di Drive, bukan repo)
 *.docx
 *.xlsx
