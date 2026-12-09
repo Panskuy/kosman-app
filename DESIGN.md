@@ -410,8 +410,9 @@ Daftar perubahan yang dibutuhkan agar aplikasi mengikuti dokumen ini.
 - [x] `src/app/layout.tsx`: `Plus_Jakarta_Sans` (400, 500, 600, 700) dan `Fraunces` (600), `--font-display` untuk judul.
 - [x] `src/components/ui/Button.tsx`: radius 10, tombol sekunder memakai tepi `garis-input`.
 - [x] `src/components/ui/Input.tsx` (juga Select, Textarea): tinggi 48, radius 10, tepi `garis-input`, placeholder `redup`, cincin fokus solid `brand`.
-- [x] Komponen: `PelatKamar`, `Chip` (status; pemetaan §6.3 di tiap modul), kotak unggah (di `FormUnggahBukti`), `KeadaanGalat`, `KeadaanMemuat`.
-- [ ] Komponen yang belum: `KartuKamar`, `UbinKamar`, `PanelPerluTindakan`, `FilterSegmen`, `KeadaanKosong` (dibuat bersama halaman kamar publik dan dashboard 1.4.8).
+- [x] Komponen: `PelatKamar`, `Chip` (status; pemetaan §6.3 di tiap modul), kotak unggah (di `FormUnggahBukti` dan `FormKomplain`), `KeadaanGalat`, `KeadaanMemuat`, `FilterSegmen` (berbasis tautan, dipakai di `/admin/komplain`).
+- [ ] Komponen yang belum: `KartuKamar`, `UbinKamar`, `PanelPerluTindakan`, `KeadaanKosong` (dibuat bersama halaman kamar publik dan dashboard 1.4.8).
+- [x] Navigasi penghuni empat tab (Beranda, Tagihan, Komplain, Profil) sesuai §6.8.
 - [x] `AdminShell` dan `MobileNav`: menu aktif `segmen` + `brand` 700; nama "Zanjabila Kos" memakai Fraunces. Shell penghuni dengan navigasi bawah.
 - [ ] Halaman lama (kamar, penghuni, akun pengguna, login, kamar publik) belum memakai `PelatKamar`, kartu kamar, dan radius 14 untuk kartu.
 
@@ -436,3 +437,4 @@ Daftar perubahan yang dibutuhkan agar aplikasi mengikuti dokumen ini.
 |---|---|---|
 | 1.0 | 9 Desember 2026 | Versi awal dari Opsi A · Jahe Hangat |
 | 1.1 | 9 Desember 2026 | §13 diperbarui: token, font, komponen dasar, dan shell sudah diterapkan ke kode |
+| 1.2 | 9 Desember 2026 | §13: `FilterSegmen` dan tab Komplain penghuni diterapkan |

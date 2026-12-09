@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { GaleriFoto, TombolUnduh } from "@/components/shared/LihatFoto";
 import { buttonStyles } from "@/components/ui/Button";
 import { roleHasPermission } from "@/config/permissions";
 import { AksiPenghuni } from "@/features/penghuni/components/AksiPenghuni";
@@ -51,22 +52,19 @@ function FotoIdentitas({ penghuni }: { penghuni: PenghuniDetail }) {
   if (!foto) return <p className="text-sm text-neutral-600">File identitas tidak ditemukan.</p>;
   if (foto.pdf) {
     return (
-      <a href={foto.url} className={buttonStyles({ variant: "secondary", className: "self-start" })}>
-        Unduh {penghuni.jenisIdentitas} (PDF)
-      </a>
+      <TombolUnduh
+        url={foto.url}
+        label={`Unduh ${penghuni.jenisIdentitas} (PDF)`}
+        className={buttonStyles({ variant: "secondary", className: "self-start" })}
+      />
     );
   }
+  const judul = `Foto ${penghuni.jenisIdentitas} ${penghuni.user.name}`;
   return (
-    <a href={foto.url} target="_blank" rel="noopener" className="block max-w-md">
-      {/* <img> biasa: file privat sengaja tidak lewat optimizer next/image (lihat next.config.ts) */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={foto.url}
-        alt={`Foto ${penghuni.jenisIdentitas} ${penghuni.user.name}`}
-        className="w-full rounded-md border border-neutral-200"
-      />
-      <span className="mt-1 block text-sm text-neutral-600">Klik untuk membuka ukuran penuh.</span>
-    </a>
+    <div className="flex max-w-md flex-col gap-1">
+      <GaleriFoto judul={judul} foto={[{ url: foto.url, alt: judul }]} classNameFoto="aspect-[85.6/54]" />
+      <p className="text-sm text-redup">Ketuk foto untuk memperbesar.</p>
+    </div>
   );
 }
 

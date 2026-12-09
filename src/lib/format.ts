@@ -8,6 +8,20 @@ export function formatTanggal(value: Date | string): string {
   return tanggal.format(new Date(value));
 }
 
+const waktu = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: ZONA,
+});
+
+/** 9 Des 2026, 14.30 (WIB) */
+export function formatWaktu(value: Date | string): string {
+  return waktu.format(new Date(value));
+}
+
 const isoJakarta = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA });
 
 /** Tanggal hari ini di WIB, format YYYY-MM-DD (nilai <input type="date">). */

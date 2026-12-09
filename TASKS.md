@@ -170,7 +170,7 @@ Butuh: 1.3.1.3
   - [x] Matriks izin di `src/config/permissions.ts`
   - [x] Middleware cek cookie sesi untuk `/admin/*` dan `/penghuni/*`
   - [x] Layout `/admin` (Pemilik, Penjaga) dan `/penghuni` (Penghuni) cek role di server
-  - [ ] Guard `requirePermission` di setiap Server Action / route handler (dikerjakan per modul). Sudah: semua Server Action akun, kamar, penghuni, dan pembayaran memanggil `requirePermission`; `/api/files` cek sesi dan izin untuk `privat/identitas` dan `privat/bukti-bayar`. Modul fase 2 lain menyusul
+  - [ ] Guard `requirePermission` di setiap Server Action / route handler (dikerjakan per modul). Sudah: semua Server Action akun, kamar, penghuni, dan pembayaran memanggil `requirePermission`; `/api/files` cek sesi dan izin untuk `privat/identitas`, `privat/bukti-bayar`, dan `privat/komplain`; Server Action dan query komplain juga. Modul fase 2 lain menyusul
   - [x] Kerangka admin + menu berbeda per role (`src/config/navigation.ts`)
 - [ ] 1.3.2.3 Verifikasi hak akses Pemilik, Penjaga Kos, Penghuni sesuai [matriks §1](#1-peran-dan-hak-akses) (1 hari)
 
@@ -287,16 +287,16 @@ Butuh: 1.4.2.1
 ### 1.4.4 Modul Komplain (Fasilitas dan Umum) → Deliverable 3.6
 PIC: BE + FE · 4 hari · Minggu 6–9 · Risiko: RISK 04 · Float 1,5–3 hari
 
-- [ ] 1.4.4.1 Bangun API komplain per kamar dan komplain umum (1,5 hari) [BE]
-  - [ ] Komplain per kamar: deskripsi + upload foto, terhubung ke kamar penghuni
-  - [ ] Komplain umum (tiket central) untuk area bersama
-  - [ ] Update status `DITERIMA` → `DIPROSES` → `SELESAI` (Pemilik/Penjaga)
-  - [ ] Aturan baca komplain umum: hanya Pemilik, Penjaga, dan pembuat tiket (di level query/API)
-  - [ ] Endpoint "kamar dengan komplain aktif" untuk dashboard
-- [ ] 1.4.4.2 Buat antarmuka tiket komplain beserta foto dan status penanganan (1,5 hari) [FE]
-  - [ ] Form buat komplain (pilih jenis, deskripsi, foto)
-  - [ ] Daftar komplain + detail + riwayat status
-  - [ ] Kontrol ubah status untuk Pemilik/Penjaga
+- [x] 1.4.4.1 Bangun API komplain per kamar dan komplain umum (1,5 hari) [BE]
+  - [x] Komplain per kamar: judul, deskripsi, maks 3 foto (privat `privat/komplain`); kamar diambil dari data hunian pelapor, bukan dari input
+  - [x] Komplain umum (tiket central) untuk area bersama
+  - [x] Update status `DITERIMA` → `DIPROSES` → `SELESAI` (Pemilik/Penjaga), hanya maju, dengan catatan dan riwayat per perubahan; bersyarat status lama agar dua petugas tidak saling menimpa
+  - [x] Aturan baca: penghuni hanya komplain buatannya (query dibatasi pelapor = sesi, juga untuk foto di `/api/files`); Pemilik dan Penjaga semua
+  - [x] `ambilKamarDenganKomplainAktif` untuk dashboard (aktif = belum `SELESAI`)
+- [x] 1.4.4.2 Buat antarmuka tiket komplain beserta foto dan status penanganan (1,5 hari) [FE]
+  - [x] Form buat komplain (pilih jenis, judul, deskripsi, foto) di `/penghuni/komplain/baru`; foto diperkecil di browser sebelum dikirim
+  - [x] Daftar + detail + riwayat status (`/penghuni/komplain`, beranda "Komplain saya", `/admin/komplain` dengan filter Aktif/Selesai)
+  - [x] Kontrol ubah status untuk Pemilik/Penjaga di `/admin/komplain/[id]`
 - [ ] 1.4.4.3 Verifikasi terhadap AC deliverable 3.6 (1 hari)
 
 ✅ AC: Komplain per kamar dapat dicatat beserta foto dan status penanganan dapat diperbarui (diterima, diproses, selesai). Komplain umum (mis. selokan tersumbat) dapat dibuat sebagai tiket dan hanya dapat dibaca oleh pemilik, penjaga kos, dan pembuat tiket.
@@ -418,7 +418,7 @@ Charter tidak menentukan hal-hal ini. Harus diputuskan di 1.2.1 / 1.3.1, dengan 
 
 - [x] Database dan ORM: **PostgreSQL + Prisma 6** (skema di `prisma/schema.prisma`)
 - [x] Library autentikasi / mekanisme sesi: **Better Auth** (email + password, plugin admin untuk role; pendaftaran publik dimatikan)
-- [x] Penyimpanan file: **disk server** di folder `UPLOAD_DIR`, lewat `src/server/storage` (bisa diganti object storage tanpa ubah modul). File `publik/` (foto kamar) bebas dibaca; file `privat/identitas` (KTP/KTM) hanya dilayani untuk Pemilik; `privat/bukti-bayar` untuk Pemilik dan penghuni pemilik tagihannya; folder privat lain (bukti DP, foto komplain) ditolak `/api/files` sampai aturan izinnya dibuat di modulnya. Folder wajib ikut backup VPS
+- [x] Penyimpanan file: **disk server** di folder `UPLOAD_DIR`, lewat `src/server/storage` (bisa diganti object storage tanpa ubah modul). File `publik/` (foto kamar) bebas dibaca; file `privat/identitas` (KTP/KTM) hanya dilayani untuk Pemilik; `privat/bukti-bayar` untuk Pemilik dan penghuni pemilik tagihannya; `privat/komplain` untuk Pemilik, Penjaga, dan pelapornya; folder privat lain (bukti DP) ditolak `/api/files` sampai aturan izinnya dibuat di modulnya. Folder wajib ikut backup VPS
 - [ ] Kanal pengingat: email (layanan apa) atau link WhatsApp manual
 - [ ] Mekanisme cron untuk pengingat H-3 di hosting yang dipilih
 - [ ] Library export PDF dan Excel
@@ -457,6 +457,21 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 ## 11. Catatan Perubahan
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
+
+### 9 Des 2026 (5)
+
+- Foto dibuka di popup, tidak lagi lewat tautan ke tab baru: foto komplain, bukti bayar (antrean verifikasi, riwayat admin, tagihan penghuni), foto KTP/KTM di detail penghuni, dan foto kamar publik. Popup bisa digeser antarfoto (tombol atau panah kiri/kanan) dan ditutup dengan Escape. PDF diunduh lewat tombol. Komponen bersama: `src/components/shared/LihatFoto.tsx`; `Dialog` mendapat ukuran `lebar`.
+
+### 9 Des 2026 (4)
+
+- **Modul Komplain 1.4.4 dibuat** (1.4.4.1 dan 1.4.4.2 selesai, verifikasi 1.4.4.3 belum):
+  - Halaman: `/penghuni/komplain` (daftar), `/penghuni/komplain/baru`, `/penghuni/komplain/[id]` (detail + riwayat), bagian "Komplain saya" di beranda, `/admin/komplain` (filter Aktif/Selesai, yang paling lama menunggu di atas), `/admin/komplain/[id]` (ubah status + catatan). Menu Komplain aktif di admin dan tab penghuni.
+  - Keamanan: semua aksi `requirePermission`; kamar komplain diambil dari data hunian di server; penghuni hanya bisa membaca komplain dan foto buatannya (selain itu 404); foto dicek dari isi file, maks 3 per komplain, disimpan privat dan dihapus jika penyimpanan data gagal; batas 10 komplain per jam per akun; ubah status bersyarat status lama.
+  - Foto diperkecil di browser (sisi terpanjang 1600 px, JPEG) agar muat di batas body Server Action 6 MB; metadata lokasi GPS ikut terbuang.
+  - Komponen baru `FilterSegmen` (DESIGN.md §6.7). Fungsi `ambilKamarDenganKomplainAktif` disiapkan untuk dashboard 1.4.8.
+  - Asumsi (PRD Q10, Q13, Q16): komplain umum hanya dibuat penghuni (sesuai matriks §1); komplain umum memakai status dan foto yang sama dengan komplain kamar; status hanya boleh maju; "komplain aktif" = belum `SELESAI`.
+  - Unit test baru: `tests/unit/komplain.test.ts`, aturan akses foto komplain di `akses-file.test.ts`.
+- `/admin/penghuni` menampilkan akun role penghuni yang sudah bisa login tetapi belum punya data hunian, dengan tautan "Lengkapi data ..." yang langsung memilih akunnya di form Tambah penghuni (hanya Pemilik).
 
 ### 9 Des 2026 (3)
 

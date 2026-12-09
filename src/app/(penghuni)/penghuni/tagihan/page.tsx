@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { TombolLihatFoto, TombolUnduh } from "@/components/shared/LihatFoto";
 import { Chip } from "@/components/ui/Chip";
 import { KartuTagihan } from "@/features/pembayaran/components/KartuTagihan";
 import { hariIniWib, labelPeriode } from "@/features/pembayaran/periode";
@@ -13,6 +14,9 @@ import { ambilTagihanSaya } from "@/features/pembayaran/server/pembayaran-querie
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Tagihan" };
+
+const tautanBukti =
+  "inline-flex min-h-11 items-center font-semibold text-brand underline-offset-2 hover:underline";
 
 export default async function TagihanPenghuniPage() {
   const { penghuni, tagihan } = await ambilTagihanSaya();
@@ -68,16 +72,17 @@ export default async function TagihanPenghuniPage() {
                         <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span>Bukti dikirim {formatTanggal(p.createdAt)}</span>
                           <Chip nada={NADA_PEMBAYARAN[p.status]}>{STATUS_PEMBAYARAN_LABEL[p.status]}</Chip>
-                          {p.bukti && (
-                            <a
-                              href={p.bukti.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex min-h-11 items-center font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
-                            >
-                              {p.bukti.pdf ? "Unduh bukti (PDF)" : "Lihat bukti"}
-                            </a>
-                          )}
+                          {p.bukti &&
+                            (p.bukti.pdf ? (
+                              <TombolUnduh url={p.bukti.url} label="Unduh bukti (PDF)" className={tautanBukti} />
+                            ) : (
+                              <TombolLihatFoto
+                                judul={`Bukti bayar ${labelPeriode(t)}`}
+                                foto={{ url: p.bukti.url, alt: `Bukti bayar ${labelPeriode(t)}, dikirim ${formatTanggal(p.createdAt)}` }}
+                                label="Lihat bukti"
+                                className={tautanBukti}
+                              />
+                            ))}
                           {p.status === "DITOLAK" && p.alasanPenolakan && (
                             <span className="w-full text-danger">Alasan: {p.alasanPenolakan}</span>
                           )}

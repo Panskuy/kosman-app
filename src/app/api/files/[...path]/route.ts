@@ -42,6 +42,23 @@ const ATURAN_PRIVAT = new Map<string, (key: string) => Promise<boolean>>([
       return false;
     },
   ],
+  [
+    // Foto komplain: Pemilik & Penjaga (yang menangani) atau penghuni pembuat komplainnya.
+    "komplain",
+    async (key) => {
+      const session = await getSession();
+      if (!session) return false;
+      const role = session.user.role;
+      if (roleHasPermission(role, { komplain: ["read-all"] })) {
+        return (await prisma.fotoKomplain.count({ where: { path: key } })) > 0;
+      }
+      if (roleHasPermission(role, { komplain: ["create"] })) {
+        const milikSendiri = { path: key, komplain: { pelaporId: session.user.id } };
+        return (await prisma.fotoKomplain.count({ where: milikSendiri })) > 0;
+      }
+      return false;
+    },
+  ],
 ]);
 
 function headerFile(info: KeyFile, ukuran: number): HeadersInit {

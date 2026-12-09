@@ -24,7 +24,7 @@ const MENU_ADMIN: MenuGroup[] = [
       { href: "/admin/penghuni", label: "Penghuni", izin: { penghuni: ["read"] }, siap: true },
       { href: "/admin/booking", label: "Booking", izin: { booking: ["read"] }, siap: false },
       { href: "/admin/pembayaran", label: "Pembayaran", izin: { tagihan: ["read-all"] }, siap: true },
-      { href: "/admin/komplain", label: "Komplain", izin: { komplain: ["read-all"] }, siap: false },
+      { href: "/admin/komplain", label: "Komplain", izin: { komplain: ["read-all"] }, siap: true },
       { href: "/admin/pengumuman", label: "Pengumuman", izin: { pengumuman: ["create"] }, siap: false },
     ],
   },
@@ -41,13 +41,11 @@ const MENU_ADMIN: MenuGroup[] = [
   },
 ];
 
-/**
- * Tab area /penghuni (DESIGN.md §6.8). Hanya halaman yang sudah ada;
- * tambahkan Komplain di commit yang sama dengan pembuatan halamannya (1.4.4).
- */
+/** Tab area /penghuni (DESIGN.md §6.8). Hanya halaman yang sudah ada. */
 export const MENU_PENGHUNI = [
   { href: "/penghuni/beranda", label: "Beranda" },
   { href: "/penghuni/tagihan", label: "Tagihan" },
+  { href: "/penghuni/komplain", label: "Komplain" },
   { href: "/penghuni/profil", label: "Profil" },
 ] as const;
 

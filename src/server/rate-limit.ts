@@ -12,6 +12,8 @@ type Aturan = { maks: number; jendelaMs: number };
 export const BATAS = {
   /** upload foto kamar / KTP: cegah disk VPS penuh karena upload beruntun */
   upload: { maks: 30, jendelaMs: 10 * 60_000 },
+  /** buat komplain: cegah tiket spam dari satu akun (tiap tiket bisa membawa beberapa foto) */
+  komplain: { maks: 10, jendelaMs: 60 * 60_000 },
 } as const satisfies Record<string, Aturan>;
 
 const KUNCI_MAKS = 10_000; // pengaman memori

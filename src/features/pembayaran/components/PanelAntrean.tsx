@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 
+import { GaleriFoto, TombolUnduh } from "@/components/shared/LihatFoto";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { FieldError } from "@/components/ui/FieldError";
@@ -115,24 +116,26 @@ function FormTolak({ item, onClose }: { item: ItemAntreanTampil; onClose: () => 
 }
 
 function Pratinjau({ item }: { item: ItemAntreanTampil }) {
-  const kotak =
-    "flex h-40 w-full items-center justify-center overflow-hidden rounded-[10px] border border-garis bg-foto sm:h-28 sm:w-28";
+  const ukuran = "h-40 w-full sm:h-28 sm:w-28";
+  const kotak = `flex ${ukuran} items-center justify-center overflow-hidden rounded-[10px] border border-garis bg-foto`;
   if (!item.bukti) return <div className={`${kotak} p-2 text-center text-sm text-redup`}>File bukti tidak ditemukan</div>;
 
-  const tautan = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
   if (item.bukti.pdf) {
     return (
-      <a href={item.bukti.url} className={`${kotak} ${tautan} p-2 text-center text-sm font-semibold text-brand`}>
-        Unduh bukti (PDF)
-      </a>
+      <TombolUnduh
+        url={item.bukti.url}
+        label="Unduh bukti (PDF)"
+        className={`${kotak} p-2 text-center text-sm font-semibold text-brand`}
+      />
     );
   }
   return (
-    <a href={item.bukti.url} target="_blank" rel="noopener noreferrer" className={`${kotak} ${tautan}`}>
-      {/* <img> biasa: file privat tidak boleh lewat image optimizer Next (lihat next.config.ts). */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={item.bukti.url} alt={`Bukti bayar ${item.nama}, ${item.periode}`} className="h-full w-full object-cover" />
-    </a>
+    <GaleriFoto
+      judul={`Bukti bayar ${judulItem(item)}`}
+      foto={[{ url: item.bukti.url, alt: `Bukti bayar ${item.nama}, ${item.periode}` }]}
+      className={ukuran}
+      classNameFoto={ukuran}
+    />
   );
 }
 

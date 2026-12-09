@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { TombolLihatFoto, TombolUnduh } from "@/components/shared/LihatFoto";
 import { Chip } from "@/components/ui/Chip";
 import { PelatKamar } from "@/components/ui/PelatKamar";
 import { labelPeriode } from "@/features/pembayaran/periode";
@@ -35,11 +36,9 @@ function Keterangan({ p }: { p: ItemRiwayat }) {
 
 function TautanBukti({ p }: { p: ItemRiwayat }) {
   if (!p.bukti) return <span className="text-redup">Tidak ada file</span>;
-  return (
-    <a href={p.bukti.url} target={p.bukti.pdf ? undefined : "_blank"} rel="noopener noreferrer" className={tautan}>
-      {p.bukti.pdf ? "Unduh PDF" : "Lihat"}
-    </a>
-  );
+  if (p.bukti.pdf) return <TombolUnduh url={p.bukti.url} label="Unduh PDF" className={tautan} />;
+  const judul = `Bukti bayar ${p.tagihan.penghuni.user.name}, ${labelPeriode(p.tagihan)}`;
+  return <TombolLihatFoto judul={judul} foto={{ url: p.bukti.url, alt: judul }} label="Lihat" className={tautan} />;
 }
 
 export default async function RiwayatPembayaranPage({ searchParams }: Props) {

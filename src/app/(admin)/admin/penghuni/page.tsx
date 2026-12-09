@@ -4,6 +4,7 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
 import { roleHasPermission } from "@/config/permissions";
 import {
+  ambilAkunTanpaDataPenghuni,
   ambilDaftarPenghuni,
   hitungPenghuni,
   type FilterPenghuni,
@@ -20,8 +21,13 @@ export default async function PenghuniPage({ searchParams }: Props) {
   const session = await requirePermission({ penghuni: ["read"] });
   const filter: FilterPenghuni = (await searchParams).tampil === "keluar" ? "keluar" : "aktif";
 
-  const [penghuni, jumlah] = await Promise.all([ambilDaftarPenghuni(filter), hitungPenghuni()]);
   const bolehTambah = roleHasPermission(session.role, { penghuni: ["create"] });
+  const [penghuni, jumlah, akunMenunggu] = await Promise.all([
+    ambilDaftarPenghuni(filter),
+    hitungPenghuni(),
+    // Akun penghuni yang sudah bisa login tetapi belum dicatat kamarnya: tanpa ini, mereka tidak terlihat di mana pun.
+    bolehTambah ? ambilAkunTanpaDataPenghuni() : Promise.resolve([]),
+  ]);
   const aktif = filter === "aktif";
 
   const tab = [
@@ -46,6 +52,33 @@ export default async function PenghuniPage({ searchParams }: Props) {
           </Link>
         )}
       </div>
+
+      {akunMenunggu.length > 0 && (
+        <section aria-labelledby="akun-menunggu" className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
+          <h2 id="akun-menunggu" className="font-semibold">
+            {akunMenunggu.length} akun penghuni belum punya data hunian
+          </h2>
+          <p className="mt-1">
+            Akun ini sudah bisa login, tetapi belum tercatat menempati kamar, jadi belum mendapat tagihan dan belum bisa
+            membuat komplain kamar.
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-x-5">
+            {akunMenunggu.slice(0, 8).map((a) => (
+              <li key={a.id}>
+                <Link
+                  href={`/admin/penghuni/baru?akun=${a.id}`}
+                  className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  Lengkapi data {a.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {akunMenunggu.length > 8 && (
+            <p className="mt-1">Akun lainnya bisa dipilih di form Tambah penghuni.</p>
+          )}
+        </section>
+      )}
 
       <nav aria-label="Saring penghuni">
         <ul className="flex gap-2">

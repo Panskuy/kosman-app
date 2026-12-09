@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PelatKamar } from "@/components/ui/PelatKamar";
+import { DaftarKomplainSaya } from "@/features/komplain/components/DaftarKomplainSaya";
+import { ambilKomplainSaya } from "@/features/komplain/server/komplain-queries";
 import { KartuTagihan } from "@/features/pembayaran/components/KartuTagihan";
 import { hariIniWib } from "@/features/pembayaran/periode";
 import { ambilTagihanSaya, type TagihanSaya } from "@/features/pembayaran/server/pembayaran-queries";
@@ -15,10 +17,11 @@ function tagihanUtama(tagihan: TagihanSaya[]): TagihanSaya | undefined {
   return belumLunas.at(-1) ?? tagihan[0];
 }
 
-// TODO(FE, 1.4.4 / 1.4.5): tambahkan pengumuman terbaru dan komplain saya setelah modulnya dibuat.
+// TODO(FE, 1.4.5): tambahkan pengumuman terbaru setelah modulnya dibuat.
 export default async function PenghuniBerandaPage() {
   const { user } = await requireRole("penghuni");
-  const { penghuni, tagihan } = await ambilTagihanSaya();
+  const [{ penghuni, tagihan }, komplain] = await Promise.all([ambilTagihanSaya(), ambilKomplainSaya()]);
+  const komplainAktif = komplain.filter((k) => k.status !== "SELESAI");
   const utama = tagihanUtama(tagihan);
   const jumlahBelumLunas = tagihan.filter((t) => t.status !== "LUNAS").length;
   const sisaLain = utama && utama.status !== "LUNAS" ? jumlahBelumLunas - 1 : 0;
@@ -55,6 +58,23 @@ export default async function PenghuniBerandaPage() {
           </Link>
         </>
       )}
+
+      <section aria-labelledby="komplain-saya" className="flex flex-col gap-3">
+        <h2 id="komplain-saya" className="font-display text-xl">
+          Komplain saya
+        </h2>
+        {komplainAktif.length > 0 ? (
+          <DaftarKomplainSaya komplain={komplainAktif.slice(0, 3)} />
+        ) : (
+          <p className="text-redup">Tidak ada komplain yang sedang ditangani.</p>
+        )}
+        <Link
+          href={komplainAktif.length > 3 ? "/penghuni/komplain" : "/penghuni/komplain/baru"}
+          className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          {komplainAktif.length > 3 ? `Lihat semua ${komplainAktif.length} komplain aktif` : "Buat komplain baru"}
+        </Link>
+      </section>
     </div>
   );
 }

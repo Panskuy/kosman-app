@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { GaleriFoto } from "@/components/shared/LihatFoto";
 import { StatusKamarBadge } from "@/features/kamar/components/StatusKamarBadge";
 import { TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
 import { ambilKamarPublik } from "@/features/kamar/server/kamar-queries";
@@ -65,21 +66,15 @@ export default async function DetailKamarPublikPage({ params }: Props) {
                 />
               </div>
               {fotoLain.length > 0 && (
-                <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                  {fotoLain.map((url, i) => (
-                    <li key={url} className="relative aspect-4/3 overflow-hidden rounded-md bg-neutral-100">
-                      <a href={url} target="_blank" rel="noopener" className="block h-full">
-                        <Image
-                          src={url}
-                          alt={`Foto ${i + 2} kamar ${kamar.nomor}`}
-                          fill
-                          sizes="(min-width: 1024px) 140px, 30vw"
-                          className="object-cover"
-                        />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                // Foto pertama sudah tampil besar di atas; tetap ikut di popup agar bisa digeser.
+                <GaleriFoto
+                  judul={`Foto kamar ${kamar.nomor}`}
+                  foto={kamar.foto.map((url, i) => ({ url, alt: `Foto ${i + 1} kamar ${kamar.nomor}` }))}
+                  mulai={1}
+                  optimasi
+                  sizes="(min-width: 1024px) 140px, 30vw"
+                  className="grid grid-cols-3 gap-3 sm:grid-cols-4"
+                />
               )}
             </>
           ) : (
