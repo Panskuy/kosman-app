@@ -31,7 +31,7 @@ const MENU_ADMIN: MenuGroup[] = [
   {
     label: "Keuangan",
     items: [
-      { href: "/admin/keuangan", label: "Pemasukan & Pengeluaran", izin: { keuangan: ["read"] }, siap: false },
+      { href: "/admin/keuangan", label: "Pemasukan & Pengeluaran", izin: { keuangan: ["read"] }, siap: true },
       { href: "/admin/laporan", label: "Laporan Bulanan", izin: { laporan: ["read"] }, siap: false },
     ],
   },

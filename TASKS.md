@@ -318,12 +318,12 @@ PIC: BE + FE · 3 hari · Minggu 6–9 · Risiko: RISK 04 · Float 4 hari
 PIC: BE + DB · 4 hari · Minggu 6–9 · Risiko: RISK 04 · **Kritis** (1.4.6.1, 1.4.6.2)
 
 - [ ] 1.4.6.1 Rancang struktur tabel kategori dan nominal transaksi keuangan (1 hari) [DB]
-  - [ ] Tabel `KategoriKeuangan` + seed kategori yang disepakati dengan pemilik
-  - [ ] Tabel `TransaksiKeuangan` (jenis, kategori, nominal, tanggal, keterangan)
-- [ ] 1.4.6.2 Bangun API pencatatan pemasukan dan pengeluaran (2 hari) [BE]
-  - [ ] CRUD transaksi manual (Pemilik)
-  - [ ] Pemasukan otomatis dari DP yang disetujui dan pembayaran bulanan yang diverifikasi
-  - [ ] Antarmuka input dan daftar transaksi [FE]
+  - [ ] Tabel `KategoriKeuangan` + seed kategori yang disepakati dengan pemilik (tabel dan seed contoh sudah ada; daftar final menunggu Q7)
+  - [x] Tabel `TransaksiKeuangan` (jenis, kategori, nominal, tanggal, keterangan)
+- [x] 1.4.6.2 Bangun API pencatatan pemasukan dan pengeluaran (2 hari) [BE]
+  - [x] CRUD transaksi manual (Pemilik): `catatTransaksi`, `ubahTransaksi`, `hapusTransaksi`; jenis mengikuti kategori; transaksi otomatis tidak bisa diubah atau dihapus
+  - [x] Pemasukan otomatis dari pembayaran bulanan yang diverifikasi (1.4.2). DP yang disetujui menyusul bersama modul booking 1.4.1
+  - [x] Antarmuka input dan daftar transaksi [FE]: `/admin/keuangan` (per bulan, total pemasukan, pengeluaran, selisih), `/admin/keuangan/baru`, `/admin/keuangan/[id]/ubah`
 - [ ] 1.4.6.3 Verifikasi terhadap AC deliverable 3.8 (1 hari)
 
 ✅ AC: Pemasukan (mis. deposit, sewa bulanan) dan pengeluaran (mis. servis AC) dapat dicatat dengan kategori dan nominal, serta menjadi bagian dari laporan keuangan bulanan.
@@ -458,6 +458,15 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 ## 11. Catatan Perubahan
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
+
+### 9 Des 2026 (8)
+
+- **Pencatatan keuangan 1.4.6.2 dibuat** di `/admin/keuangan` (menu Pemasukan & Pengeluaran aktif, hanya Pemilik):
+  - Daftar transaksi per bulan (tabel di layar lebar, kartu di HP) dengan total pemasukan, pengeluaran, dan selisih. Transaksi otomatis dari pembayaran ditandai "Otomatis".
+  - Catat, ubah, dan hapus transaksi manual. Jenis transaksi diambil dari kategorinya, pencatat dari sesi. Nominal menerima "1.500.000" atau "Rp 1.500.000"; tanggal tidak boleh setelah hari ini.
+  - Asumsi: kategori sistem Sewa Bulanan dan Deposit/DP tidak bisa dipilih manual (agar tidak terhitung dua kali di laporan); transaksi otomatis tidak bisa diubah atau dihapus (ubah/hapus bersyarat `pembayaranId` dan `bookingId` kosong).
+  - Kategori yang dipakai masih contoh dari `prisma/seed.ts`. Daftar final menunggu Q7.
+  - Unit test baru: `tests/unit/keuangan.test.ts`.
 
 ### 9 Des 2026 (7)
 
