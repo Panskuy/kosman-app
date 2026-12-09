@@ -1,20 +1,103 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
+import { buttonStyles } from "@/components/ui/Button";
+import { roleHasPermission } from "@/config/permissions";
+import { PanelPerluTindakan } from "@/features/dashboard/components/PanelPerluTindakan";
+import { LegendaKamar, PapanKamar, type KamarTampil } from "@/features/dashboard/components/PapanKamar";
+import { labelBayar } from "@/features/dashboard/rekap";
+import { ambilPerluTindakan, ambilRekapKamar, type RekapKamar } from "@/features/dashboard/server/dashboard-queries";
+import { TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
+import { labelPeriode } from "@/features/pembayaran/periode";
+import { formatRupiah, formatTanggal } from "@/lib/format";
 import { requirePermission } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Dashboard Kamar" };
 
-// TODO(FE, 1.4.8): ganti isi dengan dashboard kamar.
+function keTampilan(k: RekapKamar): KamarTampil {
+  const p = k.penghuni;
+  return {
+    id: k.id,
+    nomor: k.nomor,
+    slug: k.slug,
+    tipe: TIPE_KAMAR_LABEL[k.tipe],
+    status: k.status,
+    harga: formatRupiah(k.harga),
+    fasilitas: k.fasilitas,
+    komplain: {
+      jumlah: k.komplainAktif.jumlah,
+      daftar: k.komplainAktif.daftar.map((c) => ({
+        id: c.id,
+        judul: c.judul,
+        status: c.status,
+        dilaporkan: formatTanggal(c.createdAt),
+      })),
+    },
+    penghuni: p && {
+      id: p.id,
+      nama: p.nama,
+      noHp: p.noHp,
+      masuk: formatTanggal(p.tanggalMasuk),
+      hariJatuhTempo: p.hariJatuhTempo,
+      jenisIdentitas: p.jenisIdentitas,
+      fotoIdentitas: p.fotoIdentitas,
+      bayar: labelBayar(p.bayar),
+      tagihan: p.tagihan && { nominal: formatRupiah(p.tagihan.nominal), jatuhTempo: formatTanggal(p.tagihan.jatuhTempo) },
+    },
+  };
+}
+
 export default async function AdminDashboardPage() {
-  await requirePermission({ dashboard: ["read"] });
+  const session = await requirePermission({ dashboard: ["read"] });
+  const bolehKelolaKamar = roleHasPermission(session.role, { kamar: ["update-status"] });
+  const bolehTambahKamar = roleHasPermission(session.role, { kamar: ["create"] });
+
+  const sekarang = new Date();
+  const [rekap, tindakan] = await Promise.all([ambilRekapKamar(sekarang), ambilPerluTindakan(sekarang)]);
+  const { ringkas } = rekap;
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard Kamar</h1>
-      <p className="mt-2 text-neutral-600">
-        Halaman ini belum dibuat. Nanti berisi status semua kamar, penghuni, status pembayaran bulan
-        berjalan, dan penanda kamar yang punya komplain aktif (WBS 1.4.8).
-      </p>
+    <div className="flex max-w-5xl flex-col gap-8">
+      <div>
+        <h1 className="text-[30px] leading-9">Dashboard Kamar</h1>
+        <p className="mt-1 text-sm text-redup">
+          {labelPeriode(rekap.periode)} · {ringkas.total} kamar · {ringkas.kosong} kosong · {ringkas.terbooking}{" "}
+          terbooking · {ringkas.terisi} terisi
+        </p>
+      </div>
+
+      <PanelPerluTindakan baris={tindakan} />
+
+      <section aria-labelledby="kamar-judul" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id="kamar-judul" className="font-display text-lg leading-6">
+            Semua kamar
+          </h2>
+          {ringkas.total > 0 && <LegendaKamar />}
+        </div>
+
+        {ringkas.total === 0 ? (
+          <div className="flex flex-col items-start gap-3 rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+            <p>
+              Belum ada kamar yang dicatat. Ubin kamar, status bayar, dan komplain akan muncul di sini setelah kamar
+              ditambahkan{bolehTambahKamar ? "." : " oleh pemilik."}
+            </p>
+            {bolehTambahKamar && (
+              <Link href="/admin/kamar" className={buttonStyles({ variant: "secondary" })}>
+                Buka daftar kamar
+              </Link>
+            )}
+          </div>
+        ) : (
+          <>
+            <p className="text-sm text-redup">
+              Pilih kamar untuk melihat harga, fasilitas, penghuni, dan komplainnya.
+              {!rekap.bolehLihatIdentitas && " Foto identitas penghuni hanya bisa dilihat pemilik."}
+            </p>
+            <PapanKamar kamar={rekap.kamar.map(keTampilan)} bolehKelolaKamar={bolehKelolaKamar} />
+          </>
+        )}
+      </section>
     </div>
   );
 }

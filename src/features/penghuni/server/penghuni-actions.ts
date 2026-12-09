@@ -37,6 +37,7 @@ function segarkan(penghuniId?: string) {
   // status kamar ikut berubah
   revalidatePath("/admin/kamar", "layout");
   revalidatePath("/kamar", "layout");
+  revalidatePath("/admin/dashboard");
 }
 
 function bacaDataPenghuni(formData: FormData) {

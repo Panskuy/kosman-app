@@ -7,6 +7,9 @@ import { ambilKomplainSaya } from "@/features/komplain/server/komplain-queries";
 import { KartuTagihan } from "@/features/pembayaran/components/KartuTagihan";
 import { hariIniWib } from "@/features/pembayaran/periode";
 import { ambilTagihanSaya, type TagihanSaya } from "@/features/pembayaran/server/pembayaran-queries";
+import { idPengumuman } from "@/features/pengumuman/components/DaftarPengumuman";
+import { ambilPengumuman } from "@/features/pengumuman/server/pengumuman-queries";
+import { formatTanggal } from "@/lib/format";
 import { requireRole } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Beranda" };
@@ -17,10 +20,22 @@ function tagihanUtama(tagihan: TagihanSaya[]): TagihanSaya | undefined {
   return belumLunas.at(-1) ?? tagihan[0];
 }
 
-// TODO(FE, 1.4.5): tambahkan pengumuman terbaru setelah modulnya dibuat.
+const tautan =
+  "inline-flex min-h-11 items-center self-start font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
+/** Potongan isi untuk baris ringkas: satu baris, maksimal sekitar 90 karakter. */
+function potongan(isi: string) {
+  const satuBaris = isi.replace(/\s+/g, " ");
+  return satuBaris.length > 90 ? `${satuBaris.slice(0, 90).trimEnd()}...` : satuBaris;
+}
+
 export default async function PenghuniBerandaPage() {
   const { user } = await requireRole("penghuni");
-  const [{ penghuni, tagihan }, komplain] = await Promise.all([ambilTagihanSaya(), ambilKomplainSaya()]);
+  const [{ penghuni, tagihan }, komplain, pengumuman] = await Promise.all([
+    ambilTagihanSaya(),
+    ambilKomplainSaya(),
+    ambilPengumuman(2),
+  ]);
   const komplainAktif = komplain.filter((k) => k.status !== "SELESAI");
   const utama = tagihanUtama(tagihan);
   const jumlahBelumLunas = tagihan.filter((t) => t.status !== "LUNAS").length;
@@ -52,12 +67,44 @@ export default async function PenghuniBerandaPage() {
           )}
           <Link
             href="/penghuni/tagihan"
-            className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className={tautan}
           >
             Lihat semua tagihan dan riwayat bayar
           </Link>
         </>
       )}
+
+      <section aria-labelledby="pengumuman-judul" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="pengumuman-judul" className="font-display text-xl">
+            Pengumuman
+          </h2>
+          {pengumuman.length > 0 && (
+            <Link href="/penghuni/pengumuman" className={tautan}>
+              Lihat semua
+            </Link>
+          )}
+        </div>
+        {pengumuman.length > 0 ? (
+          <ul className="divide-y divide-garis overflow-hidden rounded-[14px] border border-garis bg-permukaan">
+            {pengumuman.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/penghuni/pengumuman#${idPengumuman(p.id)}`}
+                  className="flex flex-col gap-1 px-4 py-3.5 hover:bg-segmen focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                >
+                  <span className="font-semibold break-words">{p.judul}</span>
+                  <span className="text-sm break-words text-redup">
+                    {formatTanggal(p.createdAt)} · {potongan(p.isi)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-redup">Belum ada pengumuman dari pengelola kos.</p>
+        )}
+      </section>
 
       <section aria-labelledby="komplain-saya" className="flex flex-col gap-3">
         <h2 id="komplain-saya" className="font-display text-xl">
@@ -70,7 +117,7 @@ export default async function PenghuniBerandaPage() {
         )}
         <Link
           href={komplainAktif.length > 3 ? "/penghuni/komplain" : "/penghuni/komplain/baru"}
-          className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className={tautan}
         >
           {komplainAktif.length > 3 ? `Lihat semua ${komplainAktif.length} komplain aktif` : "Buat komplain baru"}
         </Link>

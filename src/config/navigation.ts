@@ -25,7 +25,7 @@ const MENU_ADMIN: MenuGroup[] = [
       { href: "/admin/booking", label: "Booking", izin: { booking: ["read"] }, siap: false },
       { href: "/admin/pembayaran", label: "Pembayaran", izin: { tagihan: ["read-all"] }, siap: true },
       { href: "/admin/komplain", label: "Komplain", izin: { komplain: ["read-all"] }, siap: true },
-      { href: "/admin/pengumuman", label: "Pengumuman", izin: { pengumuman: ["create"] }, siap: false },
+      { href: "/admin/pengumuman", label: "Pengumuman", izin: { pengumuman: ["create"] }, siap: true },
     ],
   },
   {

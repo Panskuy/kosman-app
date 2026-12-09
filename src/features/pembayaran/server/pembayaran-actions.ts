@@ -39,6 +39,7 @@ function pesanError(error: unknown, kejadian: string): string {
 function segarkan() {
   revalidatePath("/admin/pembayaran", "layout");
   revalidatePath("/penghuni", "layout");
+  revalidatePath("/admin/dashboard"); // status bayar di ubin kamar
 }
 
 // ---------------------------------------------------------------------------

@@ -114,17 +114,3 @@ export async function ambilDetailKomplainAdmin(id: string) {
 }
 
 export type DetailKomplainAdmin = NonNullable<Awaited<ReturnType<typeof ambilDetailKomplainAdmin>>>;
-
-/**
- * Id kamar yang punya komplain fasilitas belum selesai, untuk penanda di dashboard (1.4.8).
- * ASUMSI (PRD Q16): "komplain aktif" = status belum SELESAI.
- */
-export async function ambilKamarDenganKomplainAktif(): Promise<Set<string>> {
-  await requirePermission({ komplain: ["read-all"] });
-  const baris = await prisma.komplain.findMany({
-    where: { jenis: "KAMAR", status: { not: "SELESAI" }, kamarId: { not: null } },
-    select: { kamarId: true },
-    distinct: ["kamarId"],
-  });
-  return new Set(baris.flatMap((b) => (b.kamarId ? [b.kamarId] : [])));
-}

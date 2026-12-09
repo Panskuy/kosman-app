@@ -14,6 +14,8 @@ export const BATAS = {
   upload: { maks: 30, jendelaMs: 10 * 60_000 },
   /** buat komplain: cegah tiket spam dari satu akun (tiap tiket bisa membawa beberapa foto) */
   komplain: { maks: 10, jendelaMs: 60 * 60_000 },
+  /** terbitkan pengumuman: cegah beranda penghuni dibanjiri jika akun pengelola disalahgunakan */
+  pengumuman: { maks: 20, jendelaMs: 60 * 60_000 },
 } as const satisfies Record<string, Aturan>;
 
 const KUNCI_MAKS = 10_000; // pengaman memori

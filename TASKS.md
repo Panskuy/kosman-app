@@ -258,7 +258,7 @@ PIC: BE + FE · 5 hari · Minggu 6–9 · Risiko: RISK 04 · **Float 1 hari** (1
   - [x] Penghuni upload bukti pembayaran → status `MENUNGGU_VERIFIKASI` (bukti di storage privat, dibatasi ke tagihan milik sendiri)
   - [x] Pemilik verifikasi → `LUNAS` (atau tolak dengan alasan → kembali `BELUM_BAYAR`, penghuni bisa kirim ulang)
   - [x] Pembayaran yang diverifikasi otomatis tercatat sebagai pemasukan sewa (kategori kode `SEWA`, satu transaksi DB)
-  - [x] Status pembayaran per periode (`ambilStatusPeriode`, dipakai dashboard 1.4.8)
+  - [x] Status pembayaran per periode (`ambilStatusPeriode`, di `/admin/pembayaran`; dashboard 1.4.8 mengambil status bulan berjalan per kamar lewat `ambilRekapKamar`)
   - [x] Riwayat transaksi (`ambilRiwayatPembayaran`, per halaman)
 - [x] 1.4.2.2 Buat antarmuka unggah bukti, verifikasi pemilik, riwayat transaksi (2 hari) [FE]
   - [x] Halaman tagihan penghuni + form upload bukti (`/penghuni/tagihan`, kartu tagihan di `/penghuni/beranda`)
@@ -292,7 +292,7 @@ PIC: BE + FE · 4 hari · Minggu 6–9 · Risiko: RISK 04 · Float 1,5–3 hari
   - [x] Komplain umum (tiket central) untuk area bersama
   - [x] Update status `DITERIMA` → `DIPROSES` → `SELESAI` (Pemilik/Penjaga), hanya maju, dengan catatan dan riwayat per perubahan; bersyarat status lama agar dua petugas tidak saling menimpa
   - [x] Aturan baca: penghuni hanya komplain buatannya (query dibatasi pelapor = sesi, juga untuk foto di `/api/files`); Pemilik dan Penjaga semua
-  - [x] `ambilKamarDenganKomplainAktif` untuk dashboard (aktif = belum `SELESAI`)
+  - [x] Penanda komplain aktif untuk dashboard (aktif = belum `SELESAI`), diambil di `ambilRekapKamar` 1.4.8
 - [x] 1.4.4.2 Buat antarmuka tiket komplain beserta foto dan status penanganan (1,5 hari) [FE]
   - [x] Form buat komplain (pilih jenis, judul, deskripsi, foto) di `/penghuni/komplain/baru`; foto diperkecil di browser sebelum dikirim
   - [x] Daftar + detail + riwayat status (`/penghuni/komplain`, beranda "Komplain saya", `/admin/komplain` dengan filter Aktif/Selesai)
@@ -304,12 +304,12 @@ PIC: BE + FE · 4 hari · Minggu 6–9 · Risiko: RISK 04 · Float 1,5–3 hari
 ### 1.4.5 Modul Broadcast Pengumuman → Deliverable 3.7
 PIC: BE + FE · 3 hari · Minggu 6–9 · Risiko: RISK 04 · Float 4 hari
 
-- [ ] 1.4.5.1 Bangun API pembuatan dan pengiriman pengumuman (1 hari) [BE]
-  - [ ] Admin (Pemilik/Penjaga) membuat pengumuman ke semua penghuni
-  - [ ] Opsional: kirim juga lewat kanal notifikasi 1.4.3
-- [ ] 1.4.5.2 Buat antarmuka penulisan dan penerimaan pengumuman (1 hari) [FE]
-  - [ ] Form tulis pengumuman (admin)
-  - [ ] Daftar pengumuman di beranda penghuni
+- [x] 1.4.5.1 Bangun API pembuatan dan pengiriman pengumuman (1 hari) [BE]
+  - [x] Admin (Pemilik/Penjaga) membuat pengumuman ke semua penghuni (`buatPengumuman`, penulis dari sesi, maks 20 per jam per akun)
+  - [ ] Opsional: kirim juga lewat kanal notifikasi 1.4.3 (menunggu modul 1.4.3)
+- [x] 1.4.5.2 Buat antarmuka penulisan dan penerimaan pengumuman (1 hari) [FE]
+  - [x] Form tulis pengumuman (admin) di `/admin/pengumuman`, beserta daftar yang sudah diterbitkan
+  - [x] Daftar pengumuman di beranda penghuni (2 terbaru) dan `/penghuni/pengumuman` (semua, terbaru di atas)
 - [ ] 1.4.5.3 Verifikasi terhadap AC deliverable 3.7 (1 hari)
 
 ✅ AC: Admin dapat menyampaikan pengumuman kepada penghuni.
@@ -349,14 +349,15 @@ Butuh: 1.4.6.2
 PIC: BE + FE · 4 hari · Minggu 7–9 · Risiko: RISK 02, RISK 04 · **Float 1 hari**
 Butuh: 1.3.3.3, 1.4.2.1, 1.4.4.1
 
-- [ ] 1.4.8.1 Bangun API rekap status kamar, penghuni, pembayaran, komplain (1,5 hari) [BE]
-  - [ ] Satu endpoint yang mengembalikan semua kamar + status + harga + fasilitas + detail penghuni (jika terisi) + status bayar bulan berjalan + flag komplain aktif
-  - [ ] Field foto KTP hanya dikirim jika role = Pemilik
-- [ ] 1.4.8.2 Buat antarmuka dashboard dengan penanda warna komplain (1,5 hari) [FE]
-  - [ ] Grid/daftar kamar dengan badge status (terisi/kosong/terbooking)
-  - [ ] Warna berbeda untuk kamar dengan komplain aktif
-  - [ ] Detail penghuni saat kamar diklik
-  - [ ] Tampilan Pemilik vs Penjaga (Penjaga lihat status bayar, tanpa foto KTP)
+- [x] 1.4.8.1 Bangun API rekap status kamar, penghuni, pembayaran, komplain (1,5 hari) [BE]
+  - [x] Satu endpoint yang mengembalikan semua kamar + status + harga + fasilitas + detail penghuni (jika terisi) + status bayar bulan berjalan + flag komplain aktif (`ambilRekapKamar` di `features/dashboard/server/dashboard-queries.ts`)
+  - [x] Field foto KTP hanya dikirim jika role = Pemilik (untuk Penjaga path file tidak diambil dari database)
+  - [x] Panel "Perlu tindakan" (`ambilPerluTindakan`): bukti bayar menunggu (hanya Pemilik), komplain belum ditanggapi, tagihan lewat jatuh tempo. Baris booking menunggu modul 1.4.1
+- [x] 1.4.8.2 Buat antarmuka dashboard dengan penanda warna komplain (1,5 hari) [FE]
+  - [x] Grid/daftar kamar dengan badge status (terisi/kosong/terbooking)
+  - [x] Warna berbeda untuk kamar dengan komplain aktif (tepi merah dan teks "Komplain aktif")
+  - [x] Detail penghuni saat kamar diklik (dialog: harga, fasilitas, penghuni, status bayar, komplain aktif)
+  - [x] Tampilan Pemilik vs Penjaga (Penjaga lihat status bayar, tanpa foto KTP dan tanpa baris bukti bayar)
 - [ ] 1.4.8.3 Verifikasi terhadap AC deliverable 3.10 (1 hari)
 
 ✅ AC: Dashboard menampilkan seluruh kamar beserta status (terisi, kosong, terbooking), harga, fasilitas, detail penghuni bila terisi, dan status pembayaran bulan berjalan; foto KTP hanya dapat dilihat pemilik, sedangkan penjaga kos dapat melihat status pembayaran; kamar dengan komplain aktif tampil dengan penanda warna berbeda; status pembayaran menjadi lunas setelah bukti pembayaran diverifikasi pemilik.
@@ -457,6 +458,25 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 ## 11. Catatan Perubahan
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
+
+### 9 Des 2026 (7)
+
+- **Modul Pengumuman 1.4.5 dibuat** (1.4.5.1 dan 1.4.5.2 selesai, verifikasi 1.4.5.3 belum):
+  - `/admin/pengumuman` (Pemilik dan Penjaga): form tulis (judul 5 sampai 100 karakter, isi 10 sampai 2000 karakter, baris baru dipertahankan) dan daftar yang sudah diterbitkan beserta penulisnya. Menu Pengumuman aktif.
+  - Penghuni: bagian "Pengumuman" di beranda (2 terbaru, sesuai Figma) dan `/penghuni/pengumuman` untuk semua pengumuman.
+  - Keamanan: `requirePermission`, penulis diambil dari sesi, isi ditampilkan sebagai teks biasa, batas 20 pengumuman per jam per akun.
+  - Belum ada ubah atau hapus pengumuman, karena tidak ada di kebutuhan dan matriks izin §1 hanya punya `create` dan `read`. Pengiriman lewat kanal notifikasi menunggu 1.4.3.
+  - Unit test baru: `tests/unit/pengumuman.test.ts`.
+
+### 9 Des 2026 (6)
+
+- **Dashboard Kamar 1.4.8 dibuat** (1.4.8.1 dan 1.4.8.2 selesai, verifikasi 1.4.8.3 belum) di `/admin/dashboard`, halaman pertama Pemilik dan Penjaga setelah login:
+  - Ringkasan bulan berjalan: jumlah kamar, kosong, terbooking, terisi.
+  - Panel "Perlu tindakan" (DESIGN.md §6.6), satu baris per jenis pekerjaan, yang paling lama menunggu di atas: bukti bayar menunggu verifikasi (hanya Pemilik), komplain belum ditanggapi (status Diterima), tagihan lewat jatuh tempo (semua bulan, dibuka di bulan yang paling lama). Baris booking menyusul bersama modul 1.4.1.
+  - Ubin semua kamar (DESIGN.md §6.5) dengan legenda: pelat nomor, tipe, status, nama penghuni, status bayar bulan ini, dan tepi merah plus teks "Komplain aktif". Klik ubin membuka detail kamar dan penghuni; foto KTP/KTM hanya untuk Pemilik.
+  - Status bayar di ubin: Lunas, Menunggu verifikasi, Belum bayar (ditandai jika lewat jatuh tempo), Tagihan belum diterbitkan, atau Mulai ditagih bulan depan (penghuni baru masuk setelah jatuh tempo).
+  - Aksi kamar, penghuni, dan pembayaran kini ikut menyegarkan dashboard. Fungsi `ambilKamarDenganKomplainAktif` dihapus karena penandanya sudah diambil di query dashboard.
+  - Unit test baru: `tests/unit/dashboard.test.ts`.
 
 ### 9 Des 2026 (5)
 

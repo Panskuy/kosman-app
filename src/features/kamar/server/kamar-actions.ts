@@ -26,10 +26,11 @@ import { slugKamar } from "../slug";
 
 const FORMAT_FOTO = ["jpg", "png", "webp"] as const;
 
-/** Daftar dan semua halaman detail kamar (admin & publik). */
+/** Daftar dan semua halaman detail kamar (admin & publik), serta dashboard. */
 function segarkan() {
   revalidatePath("/admin/kamar", "layout");
   revalidatePath("/kamar", "layout");
+  revalidatePath("/admin/dashboard");
 }
 
 const NOMOR_DIPAKAI = "Nomor kamar sudah dipakai kamar lain";
