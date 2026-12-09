@@ -175,3 +175,33 @@ export async function ambilRiwayatPembayaran(halaman: number) {
 }
 
 export type ItemRiwayat = Awaited<ReturnType<typeof ambilRiwayatPembayaran>>["data"][number];
+
+const BATAS_TUNGGAKAN = 1000;
+
+/**
+ * Tagihan yang belum lunas (belum bayar atau menunggu verifikasi) untuk periode `sampai` dan sebelumnya,
+ * menurut status saat ini. Dipakai laporan keuangan bulanan (1.4.7). Paling lama jatuh tempo di atas.
+ */
+export async function ambilTunggakan(sampai: Periode) {
+  await requirePermission({ tagihan: ["read-all"] });
+
+  return prisma.tagihan.findMany({
+    where: {
+      status: { not: "LUNAS" },
+      OR: [{ tahun: { lt: sampai.tahun } }, { tahun: sampai.tahun, bulan: { lte: sampai.bulan } }],
+    },
+    select: {
+      id: true,
+      tahun: true,
+      bulan: true,
+      nominal: true,
+      jatuhTempo: true,
+      status: true,
+      penghuni: { select: { tanggalKeluar: true, user: { select: { name: true } }, kamar: { select: { nomor: true } } } },
+    },
+    orderBy: [{ jatuhTempo: "asc" }, { createdAt: "asc" }],
+    take: BATAS_TUNGGAKAN,
+  });
+}
+
+export type Tunggakan = Awaited<ReturnType<typeof ambilTunggakan>>[number];

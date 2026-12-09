@@ -81,3 +81,31 @@ export async function ambilTransaksiManual(id: string) {
     select: { id: true, nominal: true, tanggal: true, keterangan: true, kategoriId: true },
   });
 }
+
+const BATAS_LAPORAN = 5000;
+
+/** Semua transaksi satu bulan untuk laporan (1.4.7), urut tanggal. `jumlah` = total sebenarnya. */
+export async function ambilTransaksiLaporan(periode: Periode) {
+  await requirePermission({ keuangan: ["read"] });
+  const where = { tanggal: rentangPeriode(periode) };
+
+  const [transaksi, jumlah] = await Promise.all([
+    prisma.transaksiKeuangan.findMany({
+      where,
+      select: {
+        id: true,
+        jenis: true,
+        nominal: true,
+        tanggal: true,
+        keterangan: true,
+        kategori: { select: { nama: true, kode: true } },
+      },
+      orderBy: [{ tanggal: "asc" }, { createdAt: "asc" }],
+      take: BATAS_LAPORAN,
+    }),
+    prisma.transaksiKeuangan.count({ where }),
+  ]);
+  return { transaksi, jumlah };
+}
+
+export type TransaksiLaporan = Awaited<ReturnType<typeof ambilTransaksiLaporan>>["transaksi"][number];

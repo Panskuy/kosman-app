@@ -35,6 +35,9 @@ const headerKeamanan = [
 const nextConfig: NextConfig = {
   // Jangan umumkan framework yang dipakai (header X-Powered-By: Next.js).
   poweredByHeader: false,
+  // Pembuat laporan PDF/Excel (1.4.7) dijalankan apa adanya dari node_modules, tidak di-bundle:
+  // pdfkit membaca file font dan profil warna dari folder paketnya sendiri.
+  serverExternalPackages: ["pdfkit", "exceljs"],
   // Hanya untuk image Docker (lihat Dockerfile): server mandiri tanpa node_modules penuh.
   // Lokal tetap `npm run dev` / `npm start` biasa.
   ...(process.env.BUILD_STANDALONE === "1" && {

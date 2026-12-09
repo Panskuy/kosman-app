@@ -332,15 +332,15 @@ PIC: BE + DB · 4 hari · Minggu 6–9 · Risiko: RISK 04 · **Kritis** (1.4.6.1
 PIC: BE + DB · 4 hari · Minggu 6–9 · Risiko: RISK 02, RISK 04 · **Kritis**
 Butuh: 1.4.6.2
 
-- [ ] 1.4.7.1 Susun query rekap laporan keuangan bulanan (1 hari) [DB]
-  - [ ] Total pemasukan dipecah: sewa, deposit, pemasukan lain
-  - [ ] Daftar penunggak (penghuni dengan tagihan belum lunas)
-  - [ ] Riwayat transaksi bulan itu
-  - [ ] Pengeluaran per kategori
-- [ ] 1.4.7.2 Bangun fitur unduh laporan PDF dan Excel (2 hari) [BE]
-  - [ ] Halaman laporan dengan filter bulan/tahun (hanya Pemilik) [FE]
-  - [ ] Export PDF
-  - [ ] Export Excel (.xlsx)
+- [x] 1.4.7.1 Susun query rekap laporan keuangan bulanan (1 hari) [DB]
+  - [x] Total pemasukan dipecah: sewa, deposit, pemasukan lain
+  - [x] Daftar penunggak (penghuni dengan tagihan belum lunas)
+  - [x] Riwayat transaksi bulan itu
+  - [x] Pengeluaran per kategori
+- [x] 1.4.7.2 Bangun fitur unduh laporan PDF dan Excel (2 hari) [BE]
+  - [x] Halaman laporan dengan filter bulan/tahun (hanya Pemilik) [FE]
+  - [x] Export PDF
+  - [x] Export Excel (.xlsx)
 - [ ] 1.4.7.3 Verifikasi terhadap AC deliverable 3.9 (1 hari)
 
 ✅ AC: Laporan bulanan memuat total pemasukan (sewa, deposit, dan pemasukan lain), daftar penunggak, riwayat transaksi, dan pengeluaran per kategori, serta dapat diunduh dalam format PDF atau Excel.
@@ -458,6 +458,17 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 ## 11. Catatan Perubahan
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
+
+### 9 Des 2026 (9)
+
+- **Laporan keuangan 1.4.7 dibuat** (1.4.7.1 dan 1.4.7.2 selesai, verifikasi 1.4.7.3 belum) di `/admin/laporan` (menu Laporan Bulanan aktif, hanya Pemilik):
+  - Isi per bulan: pemasukan dipecah sewa, deposit/DP, dan lain (menurut kode kategori `SEWA` dan `DEPOSIT`), total pengeluaran, selisih, pengeluaran per kategori, daftar penunggak, dan riwayat transaksi.
+  - Pilih bulan lewat form bulan dan tahun (lima tahun terakhir) atau tautan bulan sebelumnya dan berikutnya.
+  - Penunggak = tagihan belum lunas sampai bulan yang dipilih, termasuk bulan yang lebih lama dan penghuni yang sudah keluar, menurut status saat laporan dibuka. Ini asumsi; jika penunggak harus dihitung per tanggal akhir bulan, perlu dibahas.
+  - Unduh PDF (A4) dan Excel (.xlsx, empat lembar) lewat `/admin/laporan/unduh`: wajib izin `laporan: read, export`, parameter divalidasi, batas 30 unduhan per 10 menit per akun, `Cache-Control: no-store`.
+  - Dependensi baru (disetujui user, ATURAN-KODE §200): `exceljs` dan `pdfkit`, plus `@types/pdfkit`. Keduanya didaftarkan di `serverExternalPackages` (`next.config.ts`) agar berkas font pdfkit tidak rusak saat dibundel. Temuan `npm audit` pada dependensi exceljs tidak terpakai karena aplikasi hanya menulis xlsx, tidak membaca berkas unggahan.
+  - PDF memakai font standar Helvetica; huruf di luar Latin (mis. emoji) di nama atau keterangan diganti "?".
+  - Unit test baru: `tests/unit/laporan.test.ts`.
 
 ### 9 Des 2026 (8)
 

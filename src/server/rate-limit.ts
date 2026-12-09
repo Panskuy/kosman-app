@@ -16,6 +16,8 @@ export const BATAS = {
   komplain: { maks: 10, jendelaMs: 60 * 60_000 },
   /** terbitkan pengumuman: cegah beranda penghuni dibanjiri jika akun pengelola disalahgunakan */
   pengumuman: { maks: 20, jendelaMs: 60 * 60_000 },
+  /** unduh laporan PDF/Excel: pembuatan berkas cukup berat untuk CPU VPS */
+  laporan: { maks: 30, jendelaMs: 10 * 60_000 },
 } as const satisfies Record<string, Aturan>;
 
 const KUNCI_MAKS = 10_000; // pengaman memori
