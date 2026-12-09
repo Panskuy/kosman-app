@@ -34,6 +34,11 @@ yarn-error.log*
 .env*
 !.env.example
 
+# dokumen proyek (berisi data pribadi anggota tim, simpan di Drive, bukan repo)
+*.docx
+*.xlsx
+*.pdf
+
 # vercel
 .vercel
 
