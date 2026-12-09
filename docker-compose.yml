@@ -1,0 +1,17 @@
+# PostgreSQL untuk development lokal: docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: kosman-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kosman
+      POSTGRES_PASSWORD: kosman
+      POSTGRES_DB: kosman
+    ports:
+      - "5432:5432"
+    volumes:
+      - kosman-db-data:/var/lib/postgresql/data
+
+volumes:
+  kosman-db-data:

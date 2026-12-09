@@ -1,0 +1,447 @@
+# KOSMAN: Task Pengembangan Aplikasi
+
+Sistem Manajemen Kos-Kosan untuk **Zanjabila Kos**. Aplikasi web.
+
+Sumber: `Project_Charter_Kel3_upd_AND.docx` (Product Scope Tabel 4, Deliverable 3.1–3.10 Tabel 5, WBS Dictionary Tabel 8, Daftar Aktivitas Tabel 13, Dependency Tabel 15–16, CPM Tabel 20).
+
+File ini hanya berisi pekerjaan **aplikasi** (WBS 1.3 Pengembangan Fase 1, 1.4 Pengembangan Fase 2, plus bagian teknis dari 1.5 dan 1.6). Wawancara, charter, desain di Figma, penyusunan laporan UAT, panduan, pelatihan, evaluasi, serah terima, dan manajemen proyek tidak dimasukkan.
+
+Kriteria penerimaan (✅ AC) diambil dari charter. Sub-task di bawahnya adalah rincian teknis dari aktivitas di charter.
+
+---
+
+## 0. Ringkasan
+
+| Item | Isi |
+|---|---|
+| Platform | Web (bukan mobile) |
+| Stack saat ini (repo) | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Database & auth | PostgreSQL, Prisma 6, Better Auth |
+| Belum ditentukan | Penyimpanan file (foto/bukti), kanal email, library PDF/Excel, hosting. Lihat [Keputusan Teknis](#8-keputusan-teknis-yang-perlu-diambil) |
+| Fase 1 | Minggu 5–7 (27 Okt – 16 Nov 2026): setup, akun, kamar, penghuni |
+| Fase 2 | Minggu 6–9 (3 – 30 Nov 2026): booking, pembayaran, notifikasi, komplain, pengumuman, keuangan, laporan, dashboard, integrasi |
+| UAT | Minggu 10 (1 – 7 Des 2026) |
+| Rilis | Minggu 11–12 (8 – 21 Des 2026) |
+| Anggaran infra | Domain Rp200rb, hosting + DB Rp1,2jt, storage Rp100rb (per tahun). Tools wajib versi gratis |
+
+### Tim (kode peran dipakai di task)
+
+| Kode | Peran | Nama |
+|---|---|---|
+| BE | Backend Developer | Pandega Rineksa Ndaru |
+| FE | Frontend Developer | Jovita Auliya Durotunnashah |
+| DB | Database | Aisyah Ridhalillah Putri |
+| QA | Tester / QA | Naj'wa Dariel Magdaniah |
+| UI | UI/UX Designer | Fitra Nur Ayuni |
+| BA | Business Analyst | Muhammad Reyhan Andrianto |
+| PM | Project Manager | Dzaky Fissalam Sofyan |
+
+---
+
+## 1. Peran dan Hak Akses
+
+Charter menetapkan **tiga jenis akun**: Pemilik, Penjaga Kos, Penghuni. Calon penghuni bukan salah satu dari tiga akun itu, tapi tetap harus bisa melihat kamar dan booking (lihat [Pertanyaan Terbuka](#9-pertanyaan-terbuka) Q1).
+
+| Fitur | Pemilik | Penjaga Kos | Penghuni | Calon Penghuni |
+|---|:-:|:-:|:-:|:-:|
+| Lihat daftar kamar publik (tipe, harga, fasilitas, foto, status) | ✔ | ✔ | ✔ | ✔ |
+| Tambah / ubah data kamar (tipe, harga, fasilitas, foto) | ✔ | ✖ | ✖ | ✖ |
+| Perbarui status kamar | ✔ | ✔ | ✖ | ✖ |
+| Booking kamar + unggah bukti DP | – | – | – | ✔ |
+| Verifikasi DP dan setujui booking | ✔ | ✖ | ✖ | ✖ |
+| Notifikasi booking baru | ✔ | ✖ | ✖ | ✖ |
+| Kelola data penghuni | ✔ | ? (Q2) | ✖ | ✖ |
+| Lihat foto KTP/KTM | ✔ | ✖ | ✖ | ✖ |
+| Unggah bukti pembayaran bulanan | ✖ | ✖ | ✔ | ✖ |
+| Verifikasi pembayaran bulanan | ✔ | ✖ | ✖ | ✖ |
+| Lihat status pembayaran bulan berjalan | ✔ | ✔ | milik sendiri | ✖ |
+| Riwayat transaksi pembayaran | ✔ | ? (Q2) | milik sendiri | ✖ |
+| Terima pengingat tagihan H-3 | ✖ | ✖ | ✔ | ✖ |
+| Buat komplain per kamar (fasilitas) | ✖ | ✖ | ✔ | ✖ |
+| Buat komplain umum (tiket central) | ✖ | ✖ | ✔ | ✖ |
+| Perbarui status komplain | ✔ | ✔ | ✖ | ✖ |
+| Baca komplain umum | ✔ | ✔ | hanya tiket buatannya | ✖ |
+| Kirim broadcast pengumuman | ✔ | ✔ (sebagai admin) | ✖ | ✖ |
+| Terima pengumuman | ✖ | ✖ | ✔ | ✖ |
+| Catat pemasukan / pengeluaran | ✔ | ✖ | ✖ | ✖ |
+| Laporan keuangan + unduh PDF/Excel | ✔ | ✖ | ✖ | ✖ |
+| Dashboard kamar | ✔ (lengkap) | ✔ (tanpa foto KTP) | ✖ | ✖ |
+
+`?` = tidak disebut eksplisit di charter, perlu dikonfirmasi.
+
+---
+
+## 2. Aturan Bisnis Inti
+
+**Status kamar:** `KOSONG` → `TERBOOKING` → `TERISI` (dan bisa kembali ke `KOSONG`).
+- Berubah otomatis menjadi `TERBOOKING` setelah pemilik menyetujui booking.
+- Perubahan status tidak boleh menimbulkan bentrok data (dua booking disetujui untuk kamar yang sama, kamar terisi dibooking ulang, dsb.).
+- Ketersediaan tampil real-time di daftar kamar.
+
+**Status pembayaran bulanan:** `BELUM_BAYAR` → `MENUNGGU_VERIFIKASI` (bukti diunggah) → `LUNAS` (diverifikasi pemilik).
+- Status jadi lunas **hanya** setelah bukti diverifikasi pemilik.
+- Pengingat otomatis dikirim **H-3 sebelum jatuh tempo** lewat kanal **tidak berbayar** (email, atau link WhatsApp manual). WhatsApp Business API dan SMS gateway di luar scope.
+
+**Status komplain:** `DITERIMA` → `DIPROSES` → `SELESAI`.
+- Komplain per kamar: wajib bisa melampirkan foto.
+- Komplain umum (area bersama, contoh: selokan tersumbat): berbentuk tiket, hanya bisa dibaca pemilik, penjaga kos, dan pembuat tiket.
+- Kamar yang punya komplain aktif (belum `SELESAI`) tampil dengan warna berbeda di dashboard.
+
+**Keuangan:**
+- Pemasukan contohnya deposit dan sewa bulanan. Pengeluaran contohnya servis AC.
+- Dicatat per kategori dan nominal. Daftar kategori ditetapkan bersama pemilik.
+- Tidak ada akuntansi lanjutan (neraca, pajak, laba-rugi formal).
+
+**Privasi:** foto KTP/KTM hanya untuk Pemilik. Ini harus dibatasi di **API/server**, bukan cuma disembunyikan di UI.
+
+---
+
+## 3. Entitas Data (acuan ERD)
+
+ERD dirancang DB di WBS 1.2.2. Daftar minimum yang harus tercakup:
+
+| Entitas | Field penting |
+|---|---|
+| `User` | nama, email/username, password hash, role (`PEMILIK`, `PENJAGA`, `PENGHUNI`) |
+| `Kamar` | nomor/nama, tipe (`AC`/`NON_AC`), harga, fasilitas, foto (banyak), status |
+| `Penghuni` | relasi ke `User` dan `Kamar`, foto KTP/KTM, no HP aktif, kontak darurat, tanggal masuk, tanggal jatuh tempo |
+| `Booking` | kamar, data calon penghuni, bukti DP, status (`MENUNGGU`, `DISETUJUI`, `DITOLAK`), waktu |
+| `Pembayaran` | penghuni, periode (bulan/tahun), nominal, bukti, status, diverifikasi oleh, waktu verifikasi |
+| `Komplain` | jenis (`KAMAR`/`UMUM`), kamar (jika per kamar), pembuat, deskripsi, foto, status, riwayat status |
+| `Pengumuman` | judul, isi, pengirim, waktu |
+| `TransaksiKeuangan` | jenis (`PEMASUKAN`/`PENGELUARAN`), kategori, nominal, tanggal, keterangan, relasi opsional ke `Pembayaran`/`Booking` |
+| `KategoriKeuangan` | nama, jenis |
+| `Notifikasi` (opsional) | penerima, tipe, isi, status kirim, waktu |
+
+---
+
+## 4. Urutan Kerja dan Jalur Kritis
+
+```
+1.3.1 Setup ──┬─> 1.3.2 Auth ──┬─> 1.4.1 Booking
+              │                ├─> 1.4.2 Pembayaran ──┬─> 1.4.3 Pengingat H-3
+              │                │                      └─┐
+              │                ├─> 1.4.4 Komplain ──────┼─> 1.4.8 Dashboard
+              ├─> 1.3.3 Kamar ─┼────────────────────────┘
+              │                ├─> 1.4.5 Pengumuman
+              └─> 1.3.4 Penghuni├─> 1.4.6 Keuangan ──> 1.4.7 Laporan
+                                │
+   1.3.5 Unit Test Fase 1 ──────┴──── semua modul 1.4.x ──> 1.4.9 Integrasi ──> UAT
+```
+
+- **Jalur kritis (tidak ada kelonggaran):** 1.3.1 → 1.3.2 → 1.4.6.1 → 1.4.6.2 → 1.4.7 → 1.4.9. Terlambat di sini = UAT dan tanggal selesai proyek ikut mundur.
+- Fase 2 boleh mulai setelah 1.3.2.3 (hak akses terverifikasi), tanpa menunggu unit test fase 1 selesai. Akibatnya minggu 6–7 padat (RISK 04).
+- Float terbesar (4 hari): 1.3.4 Penghuni, 1.3.5 Unit Test Fase 1, 1.4.5 Pengumuman.
+- Float 1 hari: 1.4.2.1, 1.4.3, 1.4.8. Jangan ditunda.
+
+Durasi di bawah dalam **hari kerja**, dari Tabel 13.
+
+---
+
+## 5. Fase 1 (M3, minggu 5–7)
+
+### 1.3.1 Setup Lingkungan, Repositori & Hosting
+PIC: BE · 2 hari · Minggu 5 · Risiko: RISK 05 · **Kritis**
+
+- [ ] 1.3.1.1 Buat repositori dan struktur proyek (0,5 hari)
+  - [ ] Repo GitHub + branch `main`/`dev`, aturan PR
+  - [ ] Struktur folder Next.js (`src/app`, `src/lib`, `src/components`, `src/server` atau sejenisnya)
+  - [ ] ESLint, Prettier, `.env.example`
+- [ ] 1.3.1.2 Siapkan lingkungan pengembangan dan hosting awal (1 hari)
+  - [x] Pasang PostgreSQL + Prisma 6, skema awal semua modul, migrasi `init`
+  - [ ] Pilih penyimpanan file untuk foto kamar, KTP/KTM, bukti bayar, foto komplain
+  - [ ] Deploy preview/staging awal
+- [ ] 1.3.1.3 Verifikasi semua anggota tim bisa mengakses lingkungan kerja (0,5 hari)
+
+✅ AC: Seluruh anggota tim dapat mengakses lingkungan kerja bersama.
+
+### 1.3.2 Autentikasi dan Hak Akses → Deliverable 3.1
+PIC: BE · 5 hari · Minggu 5–7 · Risiko: RISK 02 · **Kritis**
+Butuh: 1.3.1.3
+
+- [ ] 1.3.2.1 Bangun fitur login dan pengelolaan akun (2 hari)
+  - [x] Model `User` + role (Better Auth + plugin admin)
+  - [x] Konfigurasi sesi Better Auth + route `/api/auth/*`
+  - [ ] Halaman login / logout
+  - [ ] Pemilik bisa membuat akun Penjaga Kos dan Penghuni (`authClient.admin.createUser`)
+  - [ ] Ganti password
+- [ ] 1.3.2.2 Terapkan pembatasan hak akses untuk tiga jenis akun (2 hari)
+  - [x] Matriks izin di `src/config/permissions.ts`
+  - [x] Middleware cek cookie sesi untuk `/admin/*` dan `/penghuni/*`
+  - [x] Layout `/admin` (Pemilik, Penjaga) dan `/penghuni` (Penghuni) cek role di server
+  - [ ] Guard `requirePermission` di setiap Server Action / route handler (dikerjakan per modul)
+  - [ ] Menu berbeda per role
+- [ ] 1.3.2.3 Verifikasi hak akses Pemilik, Penjaga Kos, Penghuni sesuai [matriks §1](#1-peran-dan-hak-akses) (1 hari)
+
+✅ AC: Tersedia akun Pemilik (akses penuh termasuk laporan keuangan), akun Penjaga Kos (kelola komplain fasilitas, perbarui status kamar, lihat dashboard kamar tanpa foto KTP), dan akun Penghuni (unggah bukti pembayaran dan buat komplain), dengan hak akses berbeda.
+
+### 1.3.3 Modul Data Kamar → Deliverable 3.2
+PIC: BE + FE · 5 hari · Minggu 5–7 · Risiko: RISK 01 · Float 3 hari
+Butuh: 1.3.1.3
+
+- [ ] 1.3.3.1 Bangun API data kamar dan status ketersediaan (2 hari) [BE]
+  - [ ] CRUD kamar: tipe AC/Non-AC, harga, fasilitas, foto
+  - [ ] Upload dan hapus foto kamar
+  - [ ] Endpoint ubah status (`KOSONG`/`TERBOOKING`/`TERISI`) dengan validasi transisi
+  - [ ] Cegah bentrok data (transaksi DB / validasi status saat update)
+- [ ] 1.3.3.2 Buat antarmuka pengelolaan data kamar (2 hari) [FE]
+  - [ ] Halaman daftar kamar publik untuk calon penghuni (status real-time)
+  - [ ] Halaman detail kamar
+  - [ ] Form tambah/ubah kamar (Pemilik)
+  - [ ] Kontrol ubah status (Pemilik dan Penjaga)
+- [ ] 1.3.3.3 Verifikasi terhadap AC deliverable 3.2 (1 hari)
+
+✅ AC: Data kamar (tipe, harga, fasilitas, foto) dan status ketersediaan (terisi, kosong, terbooking) dapat dikelola; perubahan status tidak menimbulkan bentrok data.
+
+### 1.3.4 Modul Data Penghuni → Deliverable 3.4
+PIC: BE + FE · 5 hari · Minggu 5–7 · Risiko: RISK 01 · Float 4 hari
+Butuh: 1.3.1.3
+
+- [ ] 1.3.4.1 Bangun API penyimpanan data penghuni (2 hari) [BE]
+  - [ ] CRUD penghuni: foto KTP/KTM, no HP aktif, kontak darurat
+  - [ ] Hubungkan penghuni ke akun `User` dan `Kamar`
+  - [ ] Simpan tanggal masuk dan tanggal jatuh tempo bulanan (dipakai modul pembayaran dan pengingat)
+  - [ ] Foto KTP/KTM disimpan privat; URL/file hanya bisa diambil oleh role Pemilik
+- [ ] 1.3.4.2 Buat antarmuka input dan pengelolaan data penghuni (2 hari) [FE]
+  - [ ] Daftar penghuni, form tambah/ubah, upload KTP/KTM
+  - [ ] Saat penghuni ditempatkan, status kamar jadi `TERISI`
+- [ ] 1.3.4.3 Verifikasi terhadap AC deliverable 3.4 (1 hari)
+
+✅ AC: Foto KTP/KTM, nomor HP aktif, dan kontak darurat penghuni tersimpan dan dapat dikelola.
+
+### 1.3.5 Unit Testing Fase 1
+PIC: QA (+ BE, FE) · 3 hari · Minggu 7 · Risiko: RISK 04
+Butuh: 1.3.2.3, 1.3.3.3, 1.3.4.3
+
+- [ ] 1.3.5.1 Susun skenario uji modul akun, kamar, penghuni (1 hari)
+- [ ] 1.3.5.2 Eksekusi pengujian seluruh modul fase 1 (1 hari)
+- [ ] 1.3.5.3 Tindak lanjuti temuan bug bersama pengembang (1 hari)
+
+✅ AC: Modul fase 1 lulus pengujian dan temuan bug ditindaklanjuti. **→ Milestone M3 (target 16 Nov 2026)**
+
+---
+
+## 6. Fase 2 (M4, minggu 6–9)
+
+Semua modul di bawah butuh **1.3.2.3** (hak akses terverifikasi) selesai dulu.
+
+### 1.4.1 Modul Booking dan Persetujuan → Deliverable 3.3
+PIC: BE + FE · 5 hari (PERT: 5,33 hari, σ = 1) · Minggu 6–9 · Risiko: RISK 04 · Float 2 hari
+
+- [ ] 1.4.1.1 Bangun API booking, unggah bukti DP, notifikasi ke pemilik (2 hari) [BE]
+  - [ ] Calon penghuni memilih kamar berstatus `KOSONG` lalu mengirim booking
+  - [ ] Upload bukti DP
+  - [ ] Notifikasi ke Pemilik saat ada booking baru (in-app dan/atau email)
+  - [ ] Endpoint setujui / tolak booking (Pemilik), sekaligus verifikasi DP
+  - [ ] Saat disetujui: status kamar otomatis `TERBOOKING` dalam satu transaksi
+  - [ ] Tolak booking kedua jika kamar sudah `TERBOOKING`/`TERISI`
+  - [ ] DP yang disetujui tercatat sebagai pemasukan (lihat 1.4.6)
+- [ ] 1.4.1.2 Buat antarmuka booking dan persetujuan booking (2 hari) [FE]
+  - [ ] Form booking di halaman detail kamar
+  - [ ] Halaman daftar booking masuk untuk Pemilik (lihat bukti DP, setujui/tolak)
+  - [ ] Badge/penanda notifikasi booking baru
+- [ ] 1.4.1.3 Verifikasi terhadap AC deliverable 3.3 (1 hari)
+
+✅ AC: Calon penghuni dapat memilih dan booking kamar serta mengunggah bukti DP; pemilik menerima notifikasi; status kamar otomatis berubah menjadi "Terbooking" setelah pemilik menyetujui.
+
+### 1.4.2 Modul Pembayaran dan Riwayat Transaksi → Deliverable 3.5
+PIC: BE + FE · 5 hari · Minggu 6–9 · Risiko: RISK 04 · **Float 1 hari** (1.4.2.1)
+
+- [ ] 1.4.2.1 Bangun API pencatatan pembayaran dan status pembayaran (2 hari) [BE]
+  - [ ] Tagihan bulanan per penghuni (periode, nominal = harga kamar, jatuh tempo)
+  - [ ] Penghuni upload bukti pembayaran → status `MENUNGGU_VERIFIKASI`
+  - [ ] Pemilik verifikasi → `LUNAS` (atau tolak dengan alasan)
+  - [ ] Pembayaran yang diverifikasi otomatis tercatat sebagai pemasukan sewa
+  - [ ] Endpoint status pembayaran bulan berjalan (dipakai dashboard)
+  - [ ] Endpoint riwayat transaksi
+- [ ] 1.4.2.2 Buat antarmuka unggah bukti, verifikasi pemilik, riwayat transaksi (2 hari) [FE]
+  - [ ] Halaman tagihan penghuni + form upload bukti
+  - [ ] Antrian verifikasi untuk Pemilik (lihat bukti, setujui/tolak)
+  - [ ] Riwayat transaksi (penghuni: miliknya; pemilik: semua)
+- [ ] 1.4.2.3 Verifikasi terhadap AC deliverable 3.5 (1 hari)
+
+> 1.4.2.1 adalah prasyarat 1.4.3 dan 1.4.8. Terlambat di sini menggeser keduanya.
+
+✅ AC: Pembayaran bulanan dan bukti yang diunggah penghuni tercatat dan dapat diverifikasi pemilik; status pembayaran bulan berjalan (sudah/belum bayar) dapat dilihat; riwayat transaksi dapat dilihat; pengingat tagihan terkirim otomatis H-3 sebelum jatuh tempo.
+
+### 1.4.3 Modul Notifikasi dan Pengingat Tagihan → Deliverable 3.5
+PIC: BE · 4 hari · Minggu 6–9 · Risiko: RISK 04 · **Float 1 hari**
+Butuh: 1.4.2.1
+
+- [ ] 1.4.3.1 Tentukan kanal notifikasi tidak berbayar dan templat pesan (1 hari)
+  - [ ] Pilih: email (SMTP/layanan free tier) dan/atau link `wa.me` dengan pesan siap kirim
+  - [ ] Templat pesan pengingat tagihan
+- [ ] 1.4.3.2 Bangun penjadwal pengingat otomatis H-3 sebelum jatuh tempo (2 hari)
+  - [ ] Job terjadwal harian (cron) yang mencari tagihan `BELUM_BAYAR` dengan jatuh tempo 3 hari lagi
+  - [ ] Kirim pengingat, catat status kirim, jangan kirim dobel
+- [ ] 1.4.3.3 Verifikasi pengiriman pengingat H-3 (1 hari)
+
+✅ AC: Pengingat terkirim H-3 sesuai AC deliverable 3.5.
+
+### 1.4.4 Modul Komplain (Fasilitas dan Umum) → Deliverable 3.6
+PIC: BE + FE · 4 hari · Minggu 6–9 · Risiko: RISK 04 · Float 1,5–3 hari
+
+- [ ] 1.4.4.1 Bangun API komplain per kamar dan komplain umum (1,5 hari) [BE]
+  - [ ] Komplain per kamar: deskripsi + upload foto, terhubung ke kamar penghuni
+  - [ ] Komplain umum (tiket central) untuk area bersama
+  - [ ] Update status `DITERIMA` → `DIPROSES` → `SELESAI` (Pemilik/Penjaga)
+  - [ ] Aturan baca komplain umum: hanya Pemilik, Penjaga, dan pembuat tiket (di level query/API)
+  - [ ] Endpoint "kamar dengan komplain aktif" untuk dashboard
+- [ ] 1.4.4.2 Buat antarmuka tiket komplain beserta foto dan status penanganan (1,5 hari) [FE]
+  - [ ] Form buat komplain (pilih jenis, deskripsi, foto)
+  - [ ] Daftar komplain + detail + riwayat status
+  - [ ] Kontrol ubah status untuk Pemilik/Penjaga
+- [ ] 1.4.4.3 Verifikasi terhadap AC deliverable 3.6 (1 hari)
+
+✅ AC: Komplain per kamar dapat dicatat beserta foto dan status penanganan dapat diperbarui (diterima, diproses, selesai). Komplain umum (mis. selokan tersumbat) dapat dibuat sebagai tiket dan hanya dapat dibaca oleh pemilik, penjaga kos, dan pembuat tiket.
+
+### 1.4.5 Modul Broadcast Pengumuman → Deliverable 3.7
+PIC: BE + FE · 3 hari · Minggu 6–9 · Risiko: RISK 04 · Float 4 hari
+
+- [ ] 1.4.5.1 Bangun API pembuatan dan pengiriman pengumuman (1 hari) [BE]
+  - [ ] Admin (Pemilik/Penjaga) membuat pengumuman ke semua penghuni
+  - [ ] Opsional: kirim juga lewat kanal notifikasi 1.4.3
+- [ ] 1.4.5.2 Buat antarmuka penulisan dan penerimaan pengumuman (1 hari) [FE]
+  - [ ] Form tulis pengumuman (admin)
+  - [ ] Daftar pengumuman di beranda penghuni
+- [ ] 1.4.5.3 Verifikasi terhadap AC deliverable 3.7 (1 hari)
+
+✅ AC: Admin dapat menyampaikan pengumuman kepada penghuni.
+
+### 1.4.6 Modul Pencatatan Pemasukan dan Pengeluaran → Deliverable 3.8
+PIC: BE + DB · 4 hari · Minggu 6–9 · Risiko: RISK 04 · **Kritis** (1.4.6.1, 1.4.6.2)
+
+- [ ] 1.4.6.1 Rancang struktur tabel kategori dan nominal transaksi keuangan (1 hari) [DB]
+  - [ ] Tabel `KategoriKeuangan` + seed kategori yang disepakati dengan pemilik
+  - [ ] Tabel `TransaksiKeuangan` (jenis, kategori, nominal, tanggal, keterangan)
+- [ ] 1.4.6.2 Bangun API pencatatan pemasukan dan pengeluaran (2 hari) [BE]
+  - [ ] CRUD transaksi manual (Pemilik)
+  - [ ] Pemasukan otomatis dari DP yang disetujui dan pembayaran bulanan yang diverifikasi
+  - [ ] Antarmuka input dan daftar transaksi [FE]
+- [ ] 1.4.6.3 Verifikasi terhadap AC deliverable 3.8 (1 hari)
+
+✅ AC: Pemasukan (mis. deposit, sewa bulanan) dan pengeluaran (mis. servis AC) dapat dicatat dengan kategori dan nominal, serta menjadi bagian dari laporan keuangan bulanan.
+
+### 1.4.7 Modul Laporan Keuangan → Deliverable 3.9
+PIC: BE + DB · 4 hari · Minggu 6–9 · Risiko: RISK 02, RISK 04 · **Kritis**
+Butuh: 1.4.6.2
+
+- [ ] 1.4.7.1 Susun query rekap laporan keuangan bulanan (1 hari) [DB]
+  - [ ] Total pemasukan dipecah: sewa, deposit, pemasukan lain
+  - [ ] Daftar penunggak (penghuni dengan tagihan belum lunas)
+  - [ ] Riwayat transaksi bulan itu
+  - [ ] Pengeluaran per kategori
+- [ ] 1.4.7.2 Bangun fitur unduh laporan PDF dan Excel (2 hari) [BE]
+  - [ ] Halaman laporan dengan filter bulan/tahun (hanya Pemilik) [FE]
+  - [ ] Export PDF
+  - [ ] Export Excel (.xlsx)
+- [ ] 1.4.7.3 Verifikasi terhadap AC deliverable 3.9 (1 hari)
+
+✅ AC: Laporan bulanan memuat total pemasukan (sewa, deposit, dan pemasukan lain), daftar penunggak, riwayat transaksi, dan pengeluaran per kategori, serta dapat diunduh dalam format PDF atau Excel.
+
+### 1.4.8 Dashboard Kamar → Deliverable 3.10
+PIC: BE + FE · 4 hari · Minggu 7–9 · Risiko: RISK 02, RISK 04 · **Float 1 hari**
+Butuh: 1.3.3.3, 1.4.2.1, 1.4.4.1
+
+- [ ] 1.4.8.1 Bangun API rekap status kamar, penghuni, pembayaran, komplain (1,5 hari) [BE]
+  - [ ] Satu endpoint yang mengembalikan semua kamar + status + harga + fasilitas + detail penghuni (jika terisi) + status bayar bulan berjalan + flag komplain aktif
+  - [ ] Field foto KTP hanya dikirim jika role = Pemilik
+- [ ] 1.4.8.2 Buat antarmuka dashboard dengan penanda warna komplain (1,5 hari) [FE]
+  - [ ] Grid/daftar kamar dengan badge status (terisi/kosong/terbooking)
+  - [ ] Warna berbeda untuk kamar dengan komplain aktif
+  - [ ] Detail penghuni saat kamar diklik
+  - [ ] Tampilan Pemilik vs Penjaga (Penjaga lihat status bayar, tanpa foto KTP)
+- [ ] 1.4.8.3 Verifikasi terhadap AC deliverable 3.10 (1 hari)
+
+✅ AC: Dashboard menampilkan seluruh kamar beserta status (terisi, kosong, terbooking), harga, fasilitas, detail penghuni bila terisi, dan status pembayaran bulan berjalan; foto KTP hanya dapat dilihat pemilik, sedangkan penjaga kos dapat melihat status pembayaran; kamar dengan komplain aktif tampil dengan penanda warna berbeda; status pembayaran menjadi lunas setelah bukti pembayaran diverifikasi pemilik.
+
+### 1.4.9 Integrasi dan Unit Testing
+PIC: QA + BE · 4 hari · Minggu 9 · Risiko: RISK 04 · **Kritis**
+Butuh: 1.3.5.3 dan 1.4.1.3 s.d. 1.4.8.3
+
+- [ ] 1.4.9.1 Integrasikan seluruh modul fase 1 dan fase 2 (1,5 hari) [BE]
+  - [ ] Alur ujung ke ujung: booking → disetujui → jadi penghuni → tagihan → pengingat → bayar → verifikasi → masuk laporan
+  - [ ] Komplain → muncul di dashboard → selesai → warna hilang
+- [ ] 1.4.9.2 Susun dan eksekusi unit test setiap modul (1,5 hari) [QA]
+- [ ] 1.4.9.3 Tindak lanjuti temuan bug integrasi (1 hari) [BE]
+
+✅ AC: Seluruh modul terintegrasi dan lulus unit testing. **→ Milestone M4 (target 30 Nov 2026)**
+
+---
+
+## 7. Teknis Menjelang dan Setelah UAT
+
+Bagian ini hanya bagian teknis yang menyentuh aplikasi. Penyusunan skenario dan laporan UAT dikerjakan QA di luar file ini.
+
+### 1.5.3 Perbaikan Bug dan Uji Ulang (minggu 10, kritis)
+- [ ] Prioritaskan temuan UAT bersama QA (0,5 hari)
+- [ ] Perbaiki temuan prioritas tinggi [BE, FE] (1,5 hari)
+- [ ] Uji ulang hasil perbaikan [QA] (1 hari)
+
+✅ AC: Seluruh temuan prioritas tinggi diperbaiki dan lulus uji ulang.
+
+### 1.6.1 Konfigurasi Domain (minggu 11, kritis) [BE]
+- [ ] Daftarkan domain, arahkan ke server produksi, verifikasi aktif
+
+### 1.6.2 Deployment ke Server Produksi (minggu 11, kritis) [BE]
+- [ ] Siapkan server produksi dan env var produksi
+- [ ] Jalankan migrasi DB, deploy aplikasi, aktifkan cron pengingat H-3
+- [ ] Verifikasi sistem bisa diakses lewat domain
+
+✅ AC: Sistem dapat diakses melalui domain dan berjalan di server produksi.
+
+### 1.6.3 Konfigurasi Backup Data (minggu 11, kritis) [BE]
+- [ ] Tentukan jadwal dan lokasi backup (DB + file upload)
+- [ ] Konfigurasi backup berkala
+- [ ] Uji pemulihan dari backup
+
+✅ AC: Backup berjalan berkala dan data dapat dipulihkan.
+
+### 1.6.6 Input Data Awal ke Sistem (minggu 11–12) [DB]
+- [ ] Bersihkan dan sesuaikan format data dari WhatsApp/Excel
+- [ ] Buat skrip import (atau input manual) untuk kamar, penghuni, transaksi awal
+- [ ] Validasi data bersama pengelola
+
+✅ AC: Data di sistem sesuai sumber dan divalidasi pengelola.
+
+---
+
+## 8. Keputusan Teknis yang Perlu Diambil
+
+Charter tidak menentukan hal-hal ini. Harus diputuskan di 1.2.1 / 1.3.1, dengan batas biaya hosting + DB Rp1,2 juta/tahun dan storage Rp100 ribu/tahun.
+
+- [x] Database dan ORM: **PostgreSQL + Prisma 6** (skema di `prisma/schema.prisma`)
+- [x] Library autentikasi / mekanisme sesi: **Better Auth** (email + password, plugin admin untuk role; pendaftaran publik dimatikan)
+- [ ] Penyimpanan file (foto kamar, KTP/KTM, bukti bayar, foto komplain), termasuk cara menjaga file KTP tetap privat
+- [ ] Kanal pengingat: email (layanan apa) atau link WhatsApp manual
+- [ ] Mekanisme cron untuk pengingat H-3 di hosting yang dipilih
+- [ ] Library export PDF dan Excel
+- [ ] Hosting produksi
+
+---
+
+## 9. Pertanyaan Terbuka
+
+Belum dijawab charter. Bawa ke BA/PM sebelum implementasi modul terkait.
+
+1. **Akun calon penghuni.** Charter hanya punya tiga akun. Apakah calon penghuni booking tanpa login (isi nama + no HP + upload DP), atau perlu registrasi? Bagaimana booking yang disetujui berubah jadi akun Penghuni?
+2. **Hak Penjaga Kos** untuk mengelola data penghuni (selain foto KTP) dan melihat riwayat transaksi. Tidak disebut eksplisit.
+3. **Transisi `TERBOOKING` → `TERISI`.** Kapan dan oleh siapa (saat penghuni masuk? otomatis saat data penghuni dibuat?).
+4. **Booking ditolak.** Apa yang terjadi pada DP dan status kamar?
+5. **Nominal DP dan deposit.** Tetap atau per kamar? Apakah DP sama dengan deposit?
+6. **Tanggal jatuh tempo.** Tanggal tetap tiap bulan atau mengikuti tanggal masuk penghuni?
+7. **Kategori pemasukan/pengeluaran** dan **format laporan keuangan.** Menurut asumsi charter ditetapkan bersama pemilik saat analisis kebutuhan.
+8. **Notifikasi booking ke pemilik.** Cukup in-app, atau juga email?
+
+---
+
+## 10. Di Luar Scope
+
+Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
+
+- Aplikasi mobile Android/iOS
+- Payment gateway / pembayaran online otomatis (tetap lewat unggah bukti)
+- Perangkat IoT (smart lock, dll.)
+- Notifikasi berbayar (WhatsApp Business API, SMS gateway)
+- Akuntansi lanjutan (neraca, pajak, laba-rugi formal)
+- Integrasi pihak ketiga yang tidak disebut di kebutuhan
