@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { PelatKamar } from "@/components/ui/PelatKamar";
+import { gayaTautan, gayaTautanKalimat } from "@/components/ui/tautan";
 import { roleHasPermission } from "@/config/permissions";
 import { FormKamar } from "@/features/kamar/components/FormKamar";
 import { HapusKamar } from "@/features/kamar/components/HapusKamar";
@@ -33,10 +35,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Bagian({ judul, keterangan, children }: { judul: string; keterangan?: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
       <div>
-        <h2 className="text-lg font-semibold">{judul}</h2>
-        {keterangan && <p className="mt-1 text-sm text-neutral-600">{keterangan}</p>}
+        <h2 className="font-display text-xl">{judul}</h2>
+        {keterangan && <p className="mt-1 text-sm text-redup">{keterangan}</p>}
       </div>
       {children}
     </section>
@@ -50,20 +52,20 @@ function DetailBacaSaja({ kamar }: { kamar: KamarAdmin }) {
       <Bagian judul="Data kamar">
         <dl className="grid gap-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-neutral-600">Tipe</dt>
-            <dd className="mt-0.5 font-medium">{TIPE_KAMAR_LABEL[kamar.tipe]}</dd>
+            <dt className="text-redup">Tipe</dt>
+            <dd className="mt-0.5 font-semibold">{TIPE_KAMAR_LABEL[kamar.tipe]}</dd>
           </div>
           <div>
-            <dt className="text-neutral-600">Harga</dt>
-            <dd className="mt-0.5 font-medium">{formatRupiah(kamar.harga)} / bulan</dd>
+            <dt className="text-redup">Harga</dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{formatRupiah(kamar.harga)} / bulan</dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-neutral-600">Fasilitas</dt>
+            <dt className="text-redup">Fasilitas</dt>
             <dd className="mt-0.5">{kamar.fasilitas.length ? kamar.fasilitas.join(", ") : "Belum diisi"}</dd>
           </div>
           {kamar.deskripsi && (
             <div className="sm:col-span-2">
-              <dt className="text-neutral-600">Deskripsi</dt>
+              <dt className="text-redup">Deskripsi</dt>
               <dd className="mt-0.5 whitespace-pre-line">{kamar.deskripsi}</dd>
             </div>
           )}
@@ -73,7 +75,7 @@ function DetailBacaSaja({ kamar }: { kamar: KamarAdmin }) {
         <Bagian judul="Foto">
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {kamar.foto.map((f, i) => (
-              <li key={f.id} className="relative aspect-4/3 overflow-hidden rounded-md bg-neutral-100">
+              <li key={f.id} className="relative aspect-4/3 overflow-hidden rounded-[10px] bg-foto">
                 <Image
                   src={f.url}
                   alt={`Foto ${i + 1} kamar ${kamar.nomor}`}
@@ -103,30 +105,29 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/admin/kamar" className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← Kamar
+        <Link href="/admin/kamar" className={gayaTautan}>
+          Kembali ke daftar kamar
         </Link>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">Kamar {kamar.nomor}</h1>
-            <StatusKamarBadge status={kamar.status} className="text-sm" />
+            <h1>
+              <PelatKamar nomor={kamar.nomor} ukuran="besar" />
+            </h1>
+            <StatusKamarBadge status={kamar.status} />
           </div>
           {kamar.penghuni && (
-            <p className="w-full text-sm text-neutral-600 sm:order-last">
+            <p className="w-full text-sm text-redup sm:order-last">
               Penghuni:{" "}
               <Link
                 href={`/admin/penghuni/${kamar.penghuni.id}`}
-                className="font-medium text-brand underline-offset-2 hover:underline"
+                className={gayaTautanKalimat}
               >
                 {kamar.penghuni.user.name}
               </Link>
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/kamar/${kamar.slug}`}
-              className="inline-flex h-11 items-center px-2 text-sm text-neutral-600 underline underline-offset-2 hover:text-neutral-900"
-            >
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href={`/kamar/${kamar.slug}`} className={gayaTautan}>
               Lihat halaman publik
             </Link>
             <UbahStatusKamar kamar={kamar} />
@@ -135,13 +136,13 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
       </div>
 
       {baru === "1" && bolehUbah && (
-        <p role="status" className="rounded-md bg-brand-soft px-4 py-3 text-sm text-brand">
+        <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
           Kamar {kamar.nomor} tersimpan. Tambahkan foto di bawah agar calon penghuni bisa melihat kamarnya.
         </p>
       )}
 
       {alamatBaru === "1" && (
-        <p role="status" className="rounded-md bg-brand-soft px-4 py-3 text-sm text-brand">
+        <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
           Perubahan disimpan. Karena nomor kamar berubah, alamat halaman kamar ini sekarang /kamar/{kamar.slug}. Link
           lama yang sudah dibagikan tidak berlaku lagi.
         </p>
@@ -153,7 +154,9 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
             <KelolaFotoKamar kamar={kamar} foto={kamar.foto} />
           </Bagian>
           <Bagian judul="Data kamar">
-            <FormKamar action={ubahKamar} kamar={kamar} batalHref="/admin/kamar" />
+            <div className="max-w-2xl">
+              <FormKamar action={ubahKamar} kamar={kamar} batalHref="/admin/kamar" />
+            </div>
           </Bagian>
         </>
       ) : (

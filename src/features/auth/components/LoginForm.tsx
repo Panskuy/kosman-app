@@ -69,7 +69,7 @@ export function LoginForm({ next }: { next?: string }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {formError && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {formError}
         </p>
       )}
@@ -116,7 +116,7 @@ export function LoginForm({ next }: { next?: string }) {
             onClick={() => setLihatPassword((v) => !v)}
             aria-pressed={lihatPassword}
             aria-controls="password"
-            className="absolute inset-y-1 right-1 rounded px-3 text-sm font-medium text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-brand"
+            className="absolute inset-y-1 right-1 rounded px-3 text-sm font-medium text-redup hover:text-tinta focus-visible:outline-2 focus-visible:outline-brand"
           >
             {lihatPassword ? "Sembunyikan" : "Tampilkan"}
           </button>

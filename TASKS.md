@@ -459,6 +459,20 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
 
+### 9 Des 2026 (12)
+
+- **Restyle halaman lama ke DESIGN.md** (tanpa perubahan perilaku atau data):
+  - Admin Kamar (daftar, detail, tambah, form, foto, ubah status, hapus), Penghuni (daftar, detail, tambah, ubah, form, aksi), Akun Pengguna (daftar, buat akun, aksi, info login): judul Fraunces, kartu dan tabel bertoken, filter memakai `FilterSegmen`, nomor kamar memakai pelat, status akun memakai chip, tautan "Kembali ke ..." setinggi 44 px.
+  - Unggah foto kamar dan foto identitas memakai kotak unggah bertepi putus-putus (DESIGN.md §6.2) yang menampilkan nama file terpilih.
+  - Tombol aksi di kartu HP (status kamar, hapus foto, reset password, nonaktifkan akun, salin info login) setinggi 44 px; ukuran 36 px hanya di tabel layar lebar.
+  - Publik: header memakai nama kos (Fraunces, brand). `/kamar` mengikuti §6.4: judul jumlah kamar kosong, filter tipe (Semua tipe, AC, Non-AC), kartu hanya untuk kamar kosong dengan pelat di foto dan tombol "Lihat kamar ...", kamar terbooking dan terisi disebut di "Kamar lainnya". Detail kamar memakai pelat besar dan chip fasilitas.
+  - Login dan halaman akses ditolak memakai gaya judul dan kartu yang sama.
+  - Gaya tautan bersama di `src/components/ui/tautan.ts`.
+
+### 9 Des 2026 (11)
+
+- **Halaman Akun saya (`/admin/akun`) mengikuti DESIGN.md**: nama, peran, dan email ditampilkan sebagai kartu; form ganti password memakai token warna (keterangan dan pesan berhasil), kotak centang "Tampilkan password" dan tautan "Ganti password" di menu bawah kini setinggi 44px. Form yang sama di `/penghuni/profil` ikut berubah.
+
 ### 9 Des 2026 (10)
 
 - **Halaman panel pengelola dilebarkan penuh**: batas lebar dihapus di halaman daftar dan detail (dashboard, kamar, penghuni, pembayaran, komplain, pengumuman, keuangan, laporan, akun pengguna) dan di tampilan memuat. Halaman yang isinya hanya form (tambah atau ubah kamar, penghuni, transaksi, akun, ganti password) dan form tulis pengumuman tetap sempit agar kolom isian mudah dibaca.

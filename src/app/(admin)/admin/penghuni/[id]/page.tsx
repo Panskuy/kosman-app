@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 
 import { GaleriFoto, TombolUnduh } from "@/components/shared/LihatFoto";
 import { buttonStyles } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { PelatKamar } from "@/components/ui/PelatKamar";
+import { gayaTautan, gayaTautanKalimat } from "@/components/ui/tautan";
 import { roleHasPermission } from "@/config/permissions";
 import { AksiPenghuni } from "@/features/penghuni/components/AksiPenghuni";
 import { JENIS_IDENTITAS_LABEL } from "@/features/penghuni/schemas/penghuni-schema";
@@ -23,8 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Bagian({ judul, children }: { judul: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-6">
-      <h2 className="text-lg font-semibold">{judul}</h2>
+    <section className="flex flex-col gap-4 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
+      <h2 className="font-display text-xl">{judul}</h2>
       {children}
     </section>
   );
@@ -33,15 +36,15 @@ function Bagian({ judul, children }: { judul: string; children: React.ReactNode 
 function Data({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm text-neutral-600">{label}</dt>
-      <dd className="mt-0.5">{children}</dd>
+      <dt className="text-sm text-redup">{label}</dt>
+      <dd className="mt-0.5 break-words">{children}</dd>
     </div>
   );
 }
 
 function NoHp({ nomor }: { nomor: string }) {
   return (
-    <a href={`tel:${nomor}`} className="tabular-nums text-brand underline-offset-2 hover:underline">
+    <a href={`tel:${nomor}`} className={`${gayaTautanKalimat} tabular-nums`}>
       {nomor}
     </a>
   );
@@ -49,7 +52,7 @@ function NoHp({ nomor }: { nomor: string }) {
 
 function FotoIdentitas({ penghuni }: { penghuni: PenghuniDetail }) {
   const foto = penghuni.fotoIdentitas;
-  if (!foto) return <p className="text-sm text-neutral-600">File identitas tidak ditemukan.</p>;
+  if (!foto) return <p className="text-sm text-redup">File identitas tidak ditemukan.</p>;
   if (foto.pdf) {
     return (
       <TombolUnduh
@@ -84,13 +87,13 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/admin/penghuni" className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← Penghuni
+        <Link href="/admin/penghuni" className={gayaTautan}>
+          Kembali ke daftar penghuni
         </Link>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{penghuni.user.name}</h1>
-            <p className="mt-1 text-sm text-neutral-600">
+            <h1 className="text-[30px] leading-9">{penghuni.user.name}</h1>
+            <p className="mt-1 text-sm text-redup">
               {aktif
                 ? penghuni.kamar
                   ? `Menempati kamar ${penghuni.kamar.nomor}`
@@ -107,7 +110,7 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
       </div>
 
       {disimpan === "1" && (
-        <p role="status" className="rounded-md bg-brand-soft px-4 py-3 text-sm text-brand">
+        <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
           Perubahan data disimpan.
         </p>
       )}
@@ -118,12 +121,12 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
             {penghuni.kamar ? (
               <Link
                 href={`/admin/kamar/${penghuni.kamar.slug}`}
-                className="text-brand underline-offset-2 hover:underline"
+                className="group inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
-                Kamar {penghuni.kamar.nomor}
+                <PelatKamar nomor={penghuni.kamar.nomor} className="transition-colors duration-150 group-hover:border-tinta" />
               </Link>
             ) : (
-              "–"
+              <span className="text-redup">Belum menempati kamar</span>
             )}
           </Data>
           <Data label="Jatuh tempo bayar">Tiap tanggal {penghuni.hariJatuhTempo}</Data>
@@ -139,12 +142,16 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
           </Data>
           <Data label="Email login">
             {penghuni.user.email}
-            {penghuni.user.banned && <span className="ml-2 text-sm text-neutral-500">(akun nonaktif)</span>}
+            {penghuni.user.banned && (
+              <Chip nada="netral" className="ml-2">
+                Akun nonaktif
+              </Chip>
+            )}
           </Data>
           <Data label="Kontak darurat">
             {penghuni.kontakDaruratNama}
             {penghuni.kontakDaruratHubungan && (
-              <span className="text-neutral-600"> ({penghuni.kontakDaruratHubungan})</span>
+              <span className="text-redup"> ({penghuni.kontakDaruratHubungan})</span>
             )}
           </Data>
           <Data label="Nomor HP kontak darurat">

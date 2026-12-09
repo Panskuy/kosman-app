@@ -48,7 +48,7 @@ export function PasswordBaruField({ id, value, onChange, error, disabled, label 
             onClick={() => setLihat((v) => !v)}
             aria-pressed={lihat}
             aria-controls={id}
-            className="absolute inset-y-1 right-1 rounded px-3 text-sm font-medium text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-brand"
+            className="absolute inset-y-1 right-1 rounded px-3 text-sm font-medium text-redup hover:text-tinta focus-visible:outline-2 focus-visible:outline-brand"
           >
             {lihat ? "Sembunyikan" : "Tampilkan"}
           </button>
@@ -64,7 +64,7 @@ export function PasswordBaruField({ id, value, onChange, error, disabled, label 
           Buat acak
         </Button>
       </div>
-      <p id={hintId} className="text-xs text-neutral-500">
+      <p id={hintId} className="text-xs text-redup">
         Minimal {PASSWORD_MIN} karakter.
       </p>
       <FieldError id={errorId} message={error} />

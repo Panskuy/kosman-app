@@ -72,24 +72,24 @@ export function FormBuatAkun() {
       className="flex flex-col gap-5"
     >
       {state && !state.ok && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}
         </p>
       )}
 
       <fieldset className="flex flex-col gap-2" disabled={pending}>
-        <legend className="text-sm font-medium text-neutral-800">Jenis akun</legend>
+        <legend className="text-sm font-semibold text-tinta">Jenis akun</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {ROLE_DAPAT_DIBUAT.map((role) => (
             <label
               key={role}
               className={cn(
-                "flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm",
+                "flex cursor-pointer flex-col gap-1 rounded-[10px] border p-3 text-sm",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
-                nilai.role === role ? "border-brand bg-brand-soft" : "border-neutral-300 bg-white hover:bg-neutral-50",
+                nilai.role === role ? "border-brand bg-brand-soft" : "border-garis-input bg-permukaan hover:bg-latar",
               )}
             >
-              <span className="flex items-center gap-2 font-medium">
+              <span className="flex items-center gap-2 font-semibold">
                 <input
                   type="radio"
                   name="role"
@@ -100,7 +100,7 @@ export function FormBuatAkun() {
                 />
                 {ROLE_LABEL[role]}
               </span>
-              <span className="text-neutral-600">{KETERANGAN_ROLE[role]}</span>
+              <span className="text-redup">{KETERANGAN_ROLE[role]}</span>
             </label>
           ))}
         </div>

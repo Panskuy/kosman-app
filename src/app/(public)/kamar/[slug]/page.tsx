@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { GaleriFoto } from "@/components/shared/LihatFoto";
+import { PelatKamar } from "@/components/ui/PelatKamar";
+import { gayaTautan } from "@/components/ui/tautan";
 import { StatusKamarBadge } from "@/features/kamar/components/StatusKamarBadge";
 import { TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
 import { ambilKamarPublik } from "@/features/kamar/server/kamar-queries";
@@ -46,16 +48,18 @@ export default async function DetailKamarPublikPage({ params }: Props) {
   const [fotoUtama, ...fotoLain] = kamar.foto;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link href="/kamar" className="text-sm text-neutral-600 hover:text-neutral-900">
-        ← Semua kamar
-      </Link>
+    <div className="flex flex-col gap-4">
+      <div>
+        <Link href="/kamar" className={gayaTautan}>
+          Kembali ke daftar kamar
+        </Link>
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div className="flex flex-col gap-3">
           {fotoUtama ? (
             <>
-              <div className="relative aspect-4/3 overflow-hidden rounded-lg bg-neutral-100">
+              <div className="relative aspect-4/3 overflow-hidden rounded-[14px] bg-foto">
                 <Image
                   src={fotoUtama}
                   alt={`Foto 1 kamar ${kamar.nomor}`}
@@ -78,8 +82,8 @@ export default async function DetailKamarPublikPage({ params }: Props) {
               )}
             </>
           ) : (
-            <div className="flex aspect-4/3 items-center justify-center rounded-lg bg-neutral-100 text-sm text-neutral-500">
-              Foto kamar belum tersedia
+            <div className="flex aspect-4/3 items-center justify-center rounded-[14px] bg-foto text-sm text-redup">
+              Foto belum diunggah
             </div>
           )}
         </div>
@@ -87,28 +91,32 @@ export default async function DetailKamarPublikPage({ params }: Props) {
         <div className="flex flex-col gap-6">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Kamar {kamar.nomor}</h1>
-              <StatusKamarBadge status={kamar.status} className="text-sm" />
+              <h1>
+                <PelatKamar nomor={kamar.nomor} ukuran="besar" />
+              </h1>
+              <StatusKamarBadge status={kamar.status} />
             </div>
-            <p className="mt-1 text-neutral-600">{TIPE_KAMAR_LABEL[kamar.tipe]}</p>
-            <p className="mt-4">
-              <span className="text-2xl font-semibold">{formatRupiah(kamar.harga)}</span>
-              <span className="text-neutral-600"> / bulan</span>
+            <p className="mt-3 text-base font-semibold">Kamar {TIPE_KAMAR_LABEL[kamar.tipe]}</p>
+            <p className="mt-1">
+              <span className="text-2xl font-bold tabular-nums">{formatRupiah(kamar.harga)}</span>
+              <span className="text-redup"> / bulan</span>
             </p>
           </div>
 
-          <div className="rounded-lg border border-neutral-200 bg-white p-4 text-sm">
-            <p className="font-medium">{KETERANGAN_STATUS[kamar.status]}</p>
+          <div className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+            <p className="font-semibold">{KETERANGAN_STATUS[kamar.status]}</p>
             {/* TODO(WBS 1.4.1): tombol "Booking kamar ini" untuk kamar berstatus KOSONG. */}
-            <p className="mt-1 text-neutral-600">Pemesanan kamar secara online sedang disiapkan.</p>
+            <p className="mt-1 text-redup">Pemesanan kamar secara online sedang disiapkan.</p>
           </div>
 
           {kamar.fasilitas.length > 0 && (
             <section>
-              <h2 className="font-semibold">Fasilitas</h2>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-neutral-700">
+              <h2 className="font-display text-xl">Fasilitas</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
                 {kamar.fasilitas.map((f) => (
-                  <li key={f}>{f}</li>
+                  <li key={f} className="rounded-md bg-segmen px-[9px] py-[3px] text-sm">
+                    {f}
+                  </li>
                 ))}
               </ul>
             </section>
@@ -116,8 +124,8 @@ export default async function DetailKamarPublikPage({ params }: Props) {
 
           {kamar.deskripsi && (
             <section>
-              <h2 className="font-semibold">Keterangan</h2>
-              <p className="mt-2 whitespace-pre-line text-neutral-700">{kamar.deskripsi}</p>
+              <h2 className="font-display text-xl">Keterangan</h2>
+              <p className="mt-2 whitespace-pre-line">{kamar.deskripsi}</p>
             </section>
           )}
         </div>

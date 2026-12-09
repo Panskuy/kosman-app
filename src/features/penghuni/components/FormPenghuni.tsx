@@ -8,6 +8,7 @@ import { Button, buttonStyles } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/FieldError";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { gayaTautanKalimat } from "@/components/ui/tautan";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
@@ -52,6 +53,7 @@ export function FormPenghuni(props: Props) {
   const [tanggalMasuk, setTanggalMasuk] = useState(awal?.tanggalMasuk ?? props.hariIni);
   const [jenis, setJenis] = useState<JenisIdentitas | "">(awal?.jenisIdentitas ?? "");
   const [errorFile, setErrorFile] = useState<string>();
+  const [namaFile, setNamaFile] = useState<string>();
 
   const err = state && !state.ok ? state.fieldErrors : undefined;
   const hariTempo = jatuhTempo(tanggalMasuk);
@@ -83,7 +85,7 @@ export function FormPenghuni(props: Props) {
       className="flex flex-col gap-6"
     >
       {state && !state.ok && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}
         </p>
       )}
@@ -106,9 +108,9 @@ export function FormPenghuni(props: Props) {
               ))}
             </Select>
             <FieldError id="userId-error" message={err?.userId?.[0]} />
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-redup">
               Akun yang dipakai penghuni untuk login. Belum ada?{" "}
-              <Link href="/admin/pengguna/baru" className="font-medium text-brand underline underline-offset-2">
+              <Link href="/admin/pengguna/baru" className={gayaTautanKalimat}>
                 Buat akun penghuni
               </Link>
             </p>
@@ -144,13 +146,13 @@ export function FormPenghuni(props: Props) {
               {err?.tanggalMasuk ? (
                 <FieldError id="tanggalMasuk-error" message={err.tanggalMasuk[0]} />
               ) : (
-                <p id="tanggalMasuk-info" className="text-sm text-neutral-600">
+                <p id="tanggalMasuk-info" className="text-sm text-redup">
                   {hariTempo ? `Jatuh tempo bayar tiap tanggal ${hariTempo}.` : "Menentukan tanggal jatuh tempo."}
                 </p>
               )}
             </div>
           </div>
-          <p className="text-sm text-neutral-600">Status kamar otomatis menjadi Terisi.</p>
+          <p className="text-sm text-redup">Status kamar otomatis menjadi Terisi.</p>
         </fieldset>
       )}
 
@@ -168,7 +170,7 @@ export function FormPenghuni(props: Props) {
           {err?.tanggalMasuk ? (
             <FieldError id="tanggalMasuk-error" message={err.tanggalMasuk[0]} />
           ) : (
-            <p id="tanggalMasuk-info" className="text-sm text-neutral-600">
+            <p id="tanggalMasuk-info" className="text-sm text-redup">
               {hariTempo && `Jatuh tempo bayar tiap tanggal ${hariTempo}.`}
             </p>
           )}
@@ -185,7 +187,7 @@ export function FormPenghuni(props: Props) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-neutral-800" id="jenisIdentitas-label">
+          <span className="text-sm font-semibold text-tinta" id="jenisIdentitas-label">
             Jenis identitas
           </span>
           <div role="radiogroup" aria-labelledby="jenisIdentitas-label" className="flex flex-wrap gap-2">
@@ -193,9 +195,9 @@ export function FormPenghuni(props: Props) {
               <label
                 key={j}
                 className={cn(
-                  "flex h-11 cursor-pointer items-center gap-2 rounded-md border px-4 text-sm font-medium",
+                  "flex h-11 cursor-pointer items-center gap-2 rounded-[10px] border px-4 text-sm font-semibold",
                   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
-                  jenis === j ? "border-brand bg-brand-soft" : "border-neutral-300 bg-white hover:bg-neutral-50",
+                  jenis === j ? "border-brand bg-brand-soft" : "border-garis-input bg-permukaan hover:bg-latar",
                 )}
               >
                 <input
@@ -215,29 +217,39 @@ export function FormPenghuni(props: Props) {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="fotoIdentitas">
+          <span id="fotoIdentitas-judul" className="text-sm font-semibold text-tinta">
             {props.mode === "ubah" ? "Ganti foto identitas" : "Foto identitas"}
-            {props.mode === "ubah" && <span className="font-normal text-neutral-500"> (opsional)</span>}
-          </Label>
-          <input
-            id="fotoIdentitas"
-            name="fotoIdentitas"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            onChange={() => setErrorFile(undefined)}
-            aria-invalid={errFile ? true : undefined}
-            aria-describedby={errFile ? "fotoIdentitas-error" : "fotoIdentitas-info"}
-            disabled={pending}
-            className="max-w-full text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-neutral-300 file:bg-white file:px-3 file:text-sm file:font-medium hover:file:bg-neutral-100"
-          />
-          {errFile ? (
-            <FieldError id="fotoIdentitas-error" message={errFile} />
-          ) : (
-            <p id="fotoIdentitas-info" className="text-sm text-neutral-600">
-              JPG, PNG, WebP, atau PDF, maksimal 5 MB. Hanya pemilik yang bisa melihat file ini.
-              {props.mode === "ubah" && " Kosongkan jika tidak diganti."}
-            </p>
-          )}
+            {props.mode === "ubah" && <span className="font-normal text-redup"> (opsional)</span>}
+          </span>
+          <label
+            htmlFor="fotoIdentitas"
+            className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-dashed border-garis-input bg-latar px-4 py-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand"
+          >
+            <span className="font-semibold break-all">{namaFile ?? "Pilih file KTP atau KTM"}</span>
+            <span id="fotoIdentitas-info" className="text-sm text-redup">
+              {namaFile
+                ? "Ketuk untuk ganti file."
+                : `JPG, PNG, WebP, atau PDF, maksimal 5 MB. Hanya pemilik yang bisa melihat file ini.${
+                    props.mode === "ubah" ? " Kosongkan jika tidak diganti." : ""
+                  }`}
+            </span>
+            <input
+              id="fotoIdentitas"
+              name="fotoIdentitas"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              onChange={(e) => {
+                setErrorFile(undefined);
+                setNamaFile(e.currentTarget.files?.[0]?.name);
+              }}
+              aria-labelledby="fotoIdentitas-judul"
+              aria-invalid={errFile ? true : undefined}
+              aria-describedby={errFile ? "fotoIdentitas-error" : "fotoIdentitas-info"}
+              disabled={pending}
+              className="sr-only"
+            />
+          </label>
+          {errFile && <FieldError id="fotoIdentitas-error" message={errFile} />}
         </div>
       </fieldset>
 
@@ -265,7 +277,7 @@ export function FormPenghuni(props: Props) {
         </div>
         <div className="flex flex-col gap-1.5 sm:max-w-xs">
           <Label htmlFor="kontakDaruratHubungan">
-            Hubungan <span className="font-normal text-neutral-500">(opsional)</span>
+            Hubungan <span className="font-normal text-redup">(opsional)</span>
           </Label>
           <Input
             {...attr("kontakDaruratHubungan")}

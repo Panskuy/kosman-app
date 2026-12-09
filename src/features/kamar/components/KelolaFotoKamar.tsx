@@ -6,7 +6,6 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { FieldError } from "@/components/ui/FieldError";
-import { Label } from "@/components/ui/Label";
 
 import { FOTO_KAMAR_MAKS } from "../schemas/kamar-schema";
 import { hapusFotoKamar, tambahFotoKamar } from "../server/kamar-actions";
@@ -20,6 +19,7 @@ function FormTambahFoto({ kamarId }: { kamarId: string }) {
   const [state, formAction, pending] = useActionState(tambahFotoKamar, null);
   // Cek ukuran di browser hanya untuk umpan balik cepat; server tetap memeriksa ulang.
   const [errorLokal, setErrorLokal] = useState<string>();
+  const [namaFile, setNamaFile] = useState<string>();
 
   const error = errorLokal ?? (state && !state.ok ? state.error : undefined);
 
@@ -34,37 +34,45 @@ function FormTambahFoto({ kamarId }: { kamarId: string }) {
         } else if (file.size > UKURAN_MAKS) {
           e.preventDefault();
           setErrorLokal("Ukuran foto maksimal 5 MB.");
+        } else {
+          // Form dikosongkan React setelah aksi selesai; nama file ikut dikosongkan.
+          setNamaFile(undefined);
         }
       }}
       className="flex flex-col gap-2"
     >
       <input type="hidden" name="kamarId" value={kamarId} />
-      <Label htmlFor="foto">Tambah foto</Label>
-      <div className="flex flex-wrap items-center gap-3">
+      <label
+        htmlFor="foto"
+        className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-dashed border-garis-input bg-latar px-4 py-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand"
+      >
+        <span className="font-semibold break-all">{namaFile ?? "Pilih foto kamar"}</span>
+        <span id="foto-info" className="text-sm text-redup">
+          {namaFile ? "Ketuk untuk ganti file." : "JPG, PNG, atau WebP, maksimal 5 MB. Foto pertama jadi foto utama."}
+        </span>
         <input
           id="foto"
           name="foto"
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          onChange={() => setErrorLokal(undefined)}
+          onChange={(e) => {
+            setErrorLokal(undefined);
+            setNamaFile(e.currentTarget.files?.[0]?.name);
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "foto-error" : "foto-info"}
           disabled={pending}
-          className="max-w-full text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-neutral-300 file:bg-white file:px-3 file:text-sm file:font-medium hover:file:bg-neutral-100"
+          className="sr-only"
         />
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "Mengunggah..." : "Unggah"}
+      </label>
+      {error && <FieldError id="foto-error" message={error} />}
+      <div>
+        <Button type="submit" variant="secondary" disabled={pending}>
+          {pending ? "Mengunggah..." : "Unggah foto"}
         </Button>
       </div>
-      {error ? (
-        <FieldError id="foto-error" message={error} />
-      ) : (
-        <p id="foto-info" className="text-sm text-neutral-600">
-          JPG, PNG, atau WebP, maksimal 5 MB. Foto pertama jadi foto utama.
-        </p>
-      )}
       {state?.ok && (
-        <p role="status" className="text-sm text-brand">
+        <p role="status" className="text-sm text-ok">
           {state.message}
         </p>
       )}
@@ -78,16 +86,16 @@ function TombolHapusFoto({ kamarId, foto, nomor }: { kamarId: string; foto: Foto
 
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         Hapus<span className="sr-only"> foto {nomor}</span>
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={`Hapus foto ${nomor}?`}>
         <form action={formAction} className="flex flex-col gap-5">
-          <div className="relative aspect-4/3 overflow-hidden rounded-md bg-neutral-100">
+          <div className="relative aspect-4/3 overflow-hidden rounded-[10px] bg-foto">
             <Image src={foto.url} alt="" fill sizes="400px" className="object-cover" />
           </div>
           {state && !state.ok && (
-            <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+            <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
               {state.error}
             </p>
           )}
@@ -113,14 +121,14 @@ export function KelolaFotoKamar({ kamar, foto }: Props) {
   return (
     <div className="flex flex-col gap-5">
       {foto.length === 0 ? (
-        <p className="rounded-md border border-dashed border-neutral-300 px-4 py-6 text-sm text-neutral-600">
+        <p className="rounded-[10px] border border-dashed border-garis-input px-4 py-6 text-sm text-redup">
           Belum ada foto. Calon penghuni akan melihat kamar ini tanpa gambar sampai foto ditambahkan.
         </p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {foto.map((f, i) => (
             <li key={f.id} className="flex flex-col gap-2">
-              <div className="relative aspect-4/3 overflow-hidden rounded-md bg-neutral-100">
+              <div className="relative aspect-4/3 overflow-hidden rounded-[10px] bg-foto">
                 <Image
                   src={f.url}
                   alt={`Foto ${i + 1} kamar ${kamar.nomor}`}
@@ -130,7 +138,7 @@ export function KelolaFotoKamar({ kamar, foto }: Props) {
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-neutral-600">{i === 0 ? "Foto utama" : `Foto ${i + 1}`}</span>
+                <span className="text-sm text-redup">{i === 0 ? "Foto utama" : `Foto ${i + 1}`}</span>
                 <TombolHapusFoto kamarId={kamar.id} foto={f} nomor={i + 1} />
               </div>
             </li>
@@ -139,7 +147,7 @@ export function KelolaFotoKamar({ kamar, foto }: Props) {
       )}
 
       {penuh ? (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-redup">
           Sudah {FOTO_KAMAR_MAKS} foto, batas maksimal. Hapus salah satu untuk menambah foto baru.
         </p>
       ) : (

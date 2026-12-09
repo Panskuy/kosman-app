@@ -23,18 +23,18 @@ export default async function LoginPage({ searchParams }: Props) {
     <main className="flex min-h-dvh items-start justify-center px-4 py-12 sm:items-center sm:py-16">
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <p className="text-sm font-medium text-brand">Zanjabila Kos</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Masuk ke KOSMAN</h1>
-          <p className="mt-2 text-sm text-neutral-600">
+          <p className="font-display text-xl text-brand">Zanjabila Kos</p>
+          <h1 className="mt-1 text-[30px] leading-9">Masuk ke KOSMAN</h1>
+          <p className="mt-2 text-sm text-redup">
             Untuk pemilik, penjaga kos, dan penghuni.
           </p>
         </div>
 
-        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+        <div className="rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
           <LoginForm next={nextPath} />
         </div>
 
-        <p className="mt-6 text-sm text-neutral-600">
+        <p className="mt-6 text-sm text-redup">
           Belum punya akun atau lupa password? Akun dibuat dan diatur oleh pemilik kos, silakan
           hubungi pemilik kos.
         </p>

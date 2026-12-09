@@ -33,12 +33,12 @@ function DialogResetPassword({ user, onClose }: Props & { onClose: () => void })
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm">
         Password lama <strong>{user.name}</strong> tidak bisa dipakai lagi, dan akun ini akan
         dikeluarkan dari semua perangkat.
       </p>
       {state && !state.ok && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}
         </p>
       )}
@@ -82,7 +82,7 @@ function DialogUbahStatus({ user, onClose }: Props & { onClose: () => void }) {
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm">
         {nonaktifkan ? (
           <>
             <strong>{user.name}</strong> tidak akan bisa masuk dan langsung dikeluarkan dari semua
@@ -95,7 +95,7 @@ function DialogUbahStatus({ user, onClose }: Props & { onClose: () => void }) {
         )}
       </p>
       {state && !state.ok && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}
         </p>
       )}
@@ -114,16 +114,16 @@ function DialogUbahStatus({ user, onClose }: Props & { onClose: () => void }) {
 }
 
 /** Tombol aksi untuk satu baris akun (Penjaga / Penghuni). */
-export function AksiPengguna({ user }: Props) {
+export function AksiPengguna({ user, size = "md" }: Props & { size?: "md" | "sm" }) {
   const [dialog, setDialog] = useState<"reset" | "status" | null>(null);
   const tutup = () => setDialog(null);
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="secondary" size="sm" onClick={() => setDialog("reset")}>
+      <Button variant="secondary" size={size} onClick={() => setDialog("reset")}>
         Reset password
       </Button>
-      <Button variant="secondary" size="sm" onClick={() => setDialog("status")}>
+      <Button variant="secondary" size={size} onClick={() => setDialog("status")}>
         {user.banned ? "Aktifkan" : "Nonaktifkan"}
       </Button>
 

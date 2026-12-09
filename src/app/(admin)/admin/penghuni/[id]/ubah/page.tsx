@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { gayaTautan } from "@/components/ui/tautan";
 import { FormPenghuni } from "@/features/penghuni/components/FormPenghuni";
 import { ubahPenghuni } from "@/features/penghuni/server/penghuni-actions";
 import { ambilPenghuni } from "@/features/penghuni/server/penghuni-queries";
@@ -20,15 +21,15 @@ export default async function UbahPenghuniPage({ params }: Props) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div>
-        <Link href={`/admin/penghuni/${penghuni.id}`} className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← {penghuni.user.name}
+        <Link href={`/admin/penghuni/${penghuni.id}`} className={gayaTautan}>
+          Kembali ke data {penghuni.user.name}
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Ubah data penghuni</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+        <h1 className="text-[30px] leading-9">Ubah data penghuni</h1>
+        <p className="mt-1 text-sm text-redup">
           Nama dan email login diubah di menu Akun Pengguna. Kamar diubah lewat tombol Pindah kamar.
         </p>
       </div>
-      <div className="rounded-lg border border-neutral-200 bg-white p-6">
+      <div className="rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
         <FormPenghuni
           mode="ubah"
           action={ubahPenghuni}

@@ -39,7 +39,7 @@ function FormUbahStatus({ kamar, onClose }: Props & { onClose: () => void }) {
   return (
     <form action={formAction} noValidate className="flex flex-col gap-5">
       {state && !state.ok && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}
         </p>
       )}
@@ -55,16 +55,16 @@ function FormUbahStatus({ kamar, onClose }: Props & { onClose: () => void }) {
             <label
               key={status}
               className={cn(
-                "flex flex-col gap-0.5 rounded-md border p-3 text-sm",
+                "flex flex-col gap-0.5 rounded-[10px] border p-3 text-sm",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
                 sekarang
-                  ? "cursor-not-allowed border-neutral-200 bg-neutral-50 text-neutral-500"
+                  ? "cursor-not-allowed border-garis bg-latar text-redup"
                   : pilihan === status
                     ? "cursor-pointer border-brand bg-brand-soft"
-                    : "cursor-pointer border-neutral-300 bg-white hover:bg-neutral-50",
+                    : "cursor-pointer border-garis-input bg-permukaan hover:bg-latar",
               )}
             >
-              <span className="flex items-center gap-2 font-medium">
+              <span className="flex items-center gap-2 font-semibold">
                 <input
                   type="radio"
                   name="statusBaru"
@@ -77,7 +77,7 @@ function FormUbahStatus({ kamar, onClose }: Props & { onClose: () => void }) {
                 {STATUS_KAMAR_LABEL[status]}
                 {sekarang && <span className="font-normal">(status sekarang)</span>}
               </span>
-              <span className={sekarang ? undefined : "text-neutral-600"}>{KETERANGAN[status]}</span>
+              <span className={sekarang ? undefined : "text-redup"}>{KETERANGAN[status]}</span>
             </label>
           );
         })}

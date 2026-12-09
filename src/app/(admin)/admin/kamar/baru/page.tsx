@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { gayaTautan } from "@/components/ui/tautan";
 import { FormKamar } from "@/features/kamar/components/FormKamar";
 import { buatKamar } from "@/features/kamar/server/kamar-actions";
 import { requirePermission } from "@/server/auth/session";
@@ -13,15 +14,15 @@ export default async function TambahKamarPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div>
-        <Link href="/admin/kamar" className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← Kamar
+        <Link href="/admin/kamar" className={gayaTautan}>
+          Kembali ke daftar kamar
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Tambah kamar</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+        <h1 className="text-[30px] leading-9">Tambah kamar</h1>
+        <p className="mt-1 text-sm text-redup">
           Kamar baru berstatus Kosong. Foto ditambahkan di langkah berikutnya.
         </p>
       </div>
-      <div className="rounded-lg border border-neutral-200 bg-white p-6">
+      <div className="rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
         <FormKamar action={buatKamar} batalHref="/admin/kamar" />
       </div>
     </div>

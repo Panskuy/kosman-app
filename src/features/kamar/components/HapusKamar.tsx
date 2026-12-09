@@ -13,11 +13,11 @@ function FormHapus({ kamar, onClose }: { kamar: { id: string; nomor: string }; o
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm">
         Data dan semua foto kamar <strong>{kamar.nomor}</strong> akan dihapus permanen.
       </p>
       {state && !state.ok && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}
         </p>
       )}

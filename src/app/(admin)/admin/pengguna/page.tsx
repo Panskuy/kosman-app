@@ -17,8 +17,8 @@ export default async function PenggunaPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Akun Pengguna</h1>
-          <p className="mt-1 text-sm text-neutral-600">
+          <h1 className="text-[30px] leading-9">Akun Pengguna</h1>
+          <p className="mt-1 text-sm text-redup">
             Buat akun Penjaga Kos dan Penghuni, ganti password yang lupa, atau nonaktifkan akun.
           </p>
         </div>
@@ -28,8 +28,8 @@ export default async function PenggunaPage() {
       </div>
 
       {hanyaPemilik && (
-        <p className="rounded-md border border-dashed border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-600">
-          Belum ada akun Penjaga Kos atau Penghuni. Mulai dengan tombol <strong>Buat akun</strong>.
+        <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+          Belum ada akun Penjaga Kos atau Penghuni. Pilih Buat akun untuk membuat akun pertama.
         </p>
       )}
 

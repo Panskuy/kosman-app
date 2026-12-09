@@ -48,12 +48,12 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
   return (
     <form action={formAction} noValidate className="flex flex-col gap-5">
       {state && !state.ok && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}
         </p>
       )}
       {state?.ok && (
-        <p role="status" className="rounded-md bg-brand-soft px-3 py-2.5 text-sm text-brand">
+        <p role="status" className="rounded-[10px] bg-brand-soft px-3 py-2.5 text-sm text-brand">
           {state.message}
         </p>
       )}
@@ -81,7 +81,7 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="harga">Harga sewa per bulan</Label>
           <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-neutral-500">Rp</span>
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-redup">Rp</span>
             <Input
               id="harga"
               name="harga"
@@ -100,7 +100,7 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
           {err?.harga ? (
             <FieldError id="harga-error" message={err.harga[0]} />
           ) : (
-            <p id="harga-info" className="text-sm text-neutral-600">
+            <p id="harga-info" className="text-sm text-redup">
               {Number.isInteger(hargaAngka) && hargaAngka > 0
                 ? `${formatRupiah(hargaAngka)} per bulan`
                 : "Tulis angka saja, mis. 1500000."}
@@ -110,15 +110,15 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
       </div>
 
       <fieldset className="flex flex-col gap-2" disabled={pending}>
-        <legend className="text-sm font-medium text-neutral-800">Tipe kamar</legend>
+        <legend className="text-sm font-semibold text-tinta">Tipe kamar</legend>
         <div className="flex flex-wrap gap-2">
           {TIPE_KAMAR.map((tipe) => (
             <label
               key={tipe}
               className={cn(
-                "flex h-11 cursor-pointer items-center gap-2 rounded-md border px-4 text-sm font-medium",
+                "flex h-11 cursor-pointer items-center gap-2 rounded-[10px] border px-4 text-sm font-semibold",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
-                nilai.tipe === tipe ? "border-brand bg-brand-soft" : "border-neutral-300 bg-white hover:bg-neutral-50",
+                nilai.tipe === tipe ? "border-brand bg-brand-soft" : "border-garis-input bg-permukaan hover:bg-latar",
               )}
             >
               <input
@@ -152,7 +152,7 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
         {err?.fasilitas ? (
           <FieldError id="fasilitas-error" message={err.fasilitas[0]} />
         ) : (
-          <p id="fasilitas-info" className="text-sm text-neutral-600">
+          <p id="fasilitas-info" className="text-sm text-redup">
             Satu fasilitas per baris, maksimal {FASILITAS_MAKS}.
           </p>
         )}
@@ -160,7 +160,7 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="deskripsi">
-          Deskripsi <span className="font-normal text-neutral-500">(opsional)</span>
+          Deskripsi <span className="font-normal text-redup">(opsional)</span>
         </Label>
         <Textarea
           id="deskripsi"

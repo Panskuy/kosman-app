@@ -31,7 +31,7 @@ function PesanSelesai({ pesan, onClose }: { pesan?: string; onClose: () => void 
 function PesanError({ pesan }: { pesan?: string }) {
   if (!pesan) return null;
   return (
-    <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+    <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
       {pesan}
     </p>
   );
@@ -44,7 +44,7 @@ function FormPindah({ penghuni, kamar, onClose }: { penghuni: Penghuni; kamar: K
   if (kamar.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-neutral-600">Tidak ada kamar Kosong atau Terbooking yang bisa dipilih saat ini.</p>
+        <p className="text-sm">Tidak ada kamar Kosong atau Terbooking yang bisa dipilih saat ini.</p>
         <div className="flex justify-end">
           <Button variant="secondary" onClick={onClose}>
             Tutup
@@ -57,7 +57,7 @@ function FormPindah({ penghuni, kamar, onClose }: { penghuni: Penghuni; kamar: K
   const err = state && !state.ok ? state.fieldErrors?.kamarIdBaru?.[0] : undefined;
   return (
     <form action={formAction} className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm">
         Kamar {penghuni.kamarNomor} otomatis menjadi Kosong, kamar baru menjadi Terisi.
       </p>
       <PesanError pesan={state && !state.ok && !err ? state.error : undefined} />
@@ -104,7 +104,7 @@ function FormKeluarkan({ penghuni, hariIni, onClose }: { penghuni: Penghuni; har
   const err = state && !state.ok ? state.fieldErrors?.tanggalKeluar?.[0] : undefined;
   return (
     <form action={formAction} className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm">
         {penghuni.kamarNomor ? `Kamar ${penghuni.kamarNomor} otomatis menjadi Kosong. ` : ""}
         Data dan riwayat {penghuni.nama} tetap tersimpan. Akun loginnya tidak ikut dinonaktifkan; lakukan di menu
         Akun Pengguna jika perlu.
@@ -142,7 +142,7 @@ function FormHapus({ penghuni, onClose }: { penghuni: Penghuni; onClose: () => v
   const [state, formAction, pending] = useActionState(hapusPenghuni, null);
   return (
     <form action={formAction} className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm">
         Data penghuni <strong>{penghuni.nama}</strong> beserta file identitasnya dihapus permanen. Gunakan ini hanya
         untuk data yang salah input. Akun login tidak ikut terhapus.
       </p>
