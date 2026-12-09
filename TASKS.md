@@ -149,7 +149,7 @@ PIC: BE · 2 hari · Minggu 5 · Risiko: RISK 05 · **Kritis**
   - [ ] ESLint, Prettier, `.env.example`
 - [ ] 1.3.1.2 Siapkan lingkungan pengembangan dan hosting awal (1 hari)
   - [x] Pasang PostgreSQL + Prisma 6, skema awal semua modul, migrasi `init`
-  - [ ] Pilih penyimpanan file untuk foto kamar, KTP/KTM, bukti bayar, foto komplain
+  - [x] Pilih penyimpanan file untuk foto kamar, KTP/KTM, bukti bayar, foto komplain (disk server, `src/server/storage`)
   - [ ] Deploy preview/staging awal
 - [ ] 1.3.1.3 Verifikasi semua anggota tim bisa mengakses lingkungan kerja (0,5 hari)
 
@@ -163,8 +163,8 @@ Butuh: 1.3.1.3
   - [x] Model `User` + role (Better Auth + plugin admin)
   - [x] Konfigurasi sesi Better Auth + route `/api/auth/*`
   - [x] Halaman login + tombol keluar (rate limit 5x/menit, redirect aman per role)
-  - [ ] Pemilik bisa membuat akun Penjaga Kos dan Penghuni (`authClient.admin.createUser`)
-  - [ ] Ganti password
+  - [x] Halaman Akun Pengguna (`/admin/pengguna`, hanya Pemilik): daftar akun, buat akun Penjaga Kos / Penghuni, reset password (sesi lama dikeluarkan), nonaktifkan / aktifkan akun
+  - [x] Ganti password sendiri (semua role, lewat `authClient.changePassword`, rate limit 5x/menit, sesi di perangkat lain dikeluarkan): `/admin/akun`, `/penghuni/profil`
 - [ ] 1.3.2.2 Terapkan pembatasan hak akses untuk tiga jenis akun (2 hari)
   - [x] Matriks izin di `src/config/permissions.ts`
   - [x] Middleware cek cookie sesi untuk `/admin/*` dan `/penghuni/*`
@@ -179,16 +179,17 @@ Butuh: 1.3.1.3
 PIC: BE + FE · 5 hari · Minggu 5–7 · Risiko: RISK 01 · Float 3 hari
 Butuh: 1.3.1.3
 
-- [ ] 1.3.3.1 Bangun API data kamar dan status ketersediaan (2 hari) [BE]
-  - [ ] CRUD kamar: tipe AC/Non-AC, harga, fasilitas, foto
-  - [ ] Upload dan hapus foto kamar
-  - [ ] Endpoint ubah status (`KOSONG`/`TERBOOKING`/`TERISI`) dengan validasi transisi
-  - [ ] Cegah bentrok data (transaksi DB / validasi status saat update)
+- [x] 1.3.3.1 Bangun API data kamar dan status ketersediaan (2 hari) [BE]
+  - [x] CRUD kamar: tipe AC/Non-AC, harga, fasilitas, foto (`features/kamar/server`)
+  - [x] Upload dan hapus foto kamar (maks 8, JPG/PNG/WebP 5 MB, tipe dicek dari isi file)
+  - [x] Ubah status (`KOSONG`/`TERBOOKING`/`TERISI`): tidak bisa `KOSONG` selama ada penghuni di kamar
+  - [x] Cegah bentrok data: ubah status hanya berhasil jika status belum diubah orang lain (cek status lama dalam transaksi)
+  - [ ] Tolak `KOSONG` jika masih ada booking `DISETUJUI` (menunggu modul Booking 1.4.1)
 - [ ] 1.3.3.2 Buat antarmuka pengelolaan data kamar (2 hari) [FE]
-  - [ ] Halaman daftar kamar publik untuk calon penghuni (status real-time)
-  - [ ] Halaman detail kamar
-  - [ ] Form tambah/ubah kamar (Pemilik)
-  - [ ] Kontrol ubah status (Pemilik dan Penjaga)
+  - [x] Halaman daftar kamar publik untuk calon penghuni (`/kamar`, tanpa cache)
+  - [x] Halaman detail kamar (`/kamar/[id]`, admin `/admin/kamar/[id]`)
+  - [x] Form tambah/ubah kamar + kelola foto + hapus kamar (Pemilik)
+  - [x] Kontrol ubah status (Pemilik dan Penjaga), filter status di `/admin/kamar`
 - [ ] 1.3.3.3 Verifikasi terhadap AC deliverable 3.2 (1 hari)
 
 ✅ AC: Data kamar (tipe, harga, fasilitas, foto) dan status ketersediaan (terisi, kosong, terbooking) dapat dikelola; perubahan status tidak menimbulkan bentrok data.
@@ -197,14 +198,16 @@ Butuh: 1.3.1.3
 PIC: BE + FE · 5 hari · Minggu 5–7 · Risiko: RISK 01 · Float 4 hari
 Butuh: 1.3.1.3
 
-- [ ] 1.3.4.1 Bangun API penyimpanan data penghuni (2 hari) [BE]
-  - [ ] CRUD penghuni: foto KTP/KTM, no HP aktif, kontak darurat
-  - [ ] Hubungkan penghuni ke akun `User` dan `Kamar`
-  - [ ] Simpan tanggal masuk dan tanggal jatuh tempo bulanan (dipakai modul pembayaran dan pengingat)
-  - [ ] Foto KTP/KTM disimpan privat; URL/file hanya bisa diambil oleh role Pemilik
-- [ ] 1.3.4.2 Buat antarmuka input dan pengelolaan data penghuni (2 hari) [FE]
-  - [ ] Daftar penghuni, form tambah/ubah, upload KTP/KTM
-  - [ ] Saat penghuni ditempatkan, status kamar jadi `TERISI`
+- [x] 1.3.4.1 Bangun API penyimpanan data penghuni (2 hari) [BE]
+  - [x] CRUD penghuni: foto KTP/KTM, no HP aktif, kontak darurat (`features/penghuni/server`)
+  - [x] Hubungkan penghuni ke akun `User` (akun dibuat dulu di Akun Pengguna) dan `Kamar`
+  - [x] Simpan tanggal masuk dan hari jatuh tempo bulanan (asumsi Q6: ikut tanggal masuk, maks tanggal 28)
+  - [x] Foto KTP/KTM disimpan privat (`privat/identitas`); `/api/files` hanya melayani Pemilik, path tidak di-query untuk Penjaga
+  - [x] Pindah kamar, keluarkan penghuni (data tetap tersimpan), hapus data salah input (jika belum punya tagihan)
+- [x] 1.3.4.2 Buat antarmuka input dan pengelolaan data penghuni (2 hari) [FE]
+  - [x] Daftar penghuni (aktif / sudah keluar), detail, form tambah/ubah, upload KTP/KTM
+  - [x] Saat penghuni ditempatkan, status kamar jadi `TERISI`; saat keluar/pindah, kamar lama jadi `KOSONG` (asumsi Q3)
+  - [x] Penjaga Kos hanya melihat, tanpa foto identitas (asumsi Q2)
 - [ ] 1.3.4.3 Verifikasi terhadap AC deliverable 3.4 (1 hari)
 
 ✅ AC: Foto KTP/KTM, nomor HP aktif, dan kontak darurat penghuni tersimpan dan dapat dikelola.
@@ -214,6 +217,8 @@ PIC: QA (+ BE, FE) · 3 hari · Minggu 7 · Risiko: RISK 04
 Butuh: 1.3.2.3, 1.3.3.3, 1.3.4.3
 
 - [ ] 1.3.5.1 Susun skenario uji modul akun, kamar, penghuni (1 hari)
+  - [x] Unit test otomatis (Vitest, `npm test`): matriks izin, redirect login, validasi form, storage, akses file KTP, aturan status kamar/penghuni
+  - [ ] Skenario uji manual QA di browser (per role)
 - [ ] 1.3.5.2 Eksekusi pengujian seluruh modul fase 1 (1 hari)
 - [ ] 1.3.5.3 Tindak lanjuti temuan bug bersama pengembang (1 hari)
 
@@ -412,7 +417,7 @@ Charter tidak menentukan hal-hal ini. Harus diputuskan di 1.2.1 / 1.3.1, dengan 
 
 - [x] Database dan ORM: **PostgreSQL + Prisma 6** (skema di `prisma/schema.prisma`)
 - [x] Library autentikasi / mekanisme sesi: **Better Auth** (email + password, plugin admin untuk role; pendaftaran publik dimatikan)
-- [ ] Penyimpanan file (foto kamar, KTP/KTM, bukti bayar, foto komplain), termasuk cara menjaga file KTP tetap privat
+- [x] Penyimpanan file: **disk server** di folder `UPLOAD_DIR`, lewat `src/server/storage` (bisa diganti object storage tanpa ubah modul). File `publik/` (foto kamar) bebas dibaca; file `privat/` (KTP, bukti bayar) ditolak `/api/files` sampai aturan izinnya dibuat per modul. Folder wajib ikut backup VPS
 - [ ] Kanal pengingat: email (layanan apa) atau link WhatsApp manual
 - [ ] Mekanisme cron untuk pengingat H-3 di hosting yang dipilih
 - [ ] Library export PDF dan Excel
@@ -424,12 +429,12 @@ Charter tidak menentukan hal-hal ini. Harus diputuskan di 1.2.1 / 1.3.1, dengan 
 
 Belum dijawab charter. Bawa ke BA/PM sebelum implementasi modul terkait.
 
-1. **Akun calon penghuni.** Charter hanya punya tiga akun. Apakah calon penghuni booking tanpa login (isi nama + no HP + upload DP), atau perlu registrasi? Bagaimana booking yang disetujui berubah jadi akun Penghuni?
-2. **Hak Penjaga Kos** untuk mengelola data penghuni (selain foto KTP) dan melihat riwayat transaksi. Tidak disebut eksplisit.
-3. **Transisi `TERBOOKING` → `TERISI`.** Kapan dan oleh siapa (saat penghuni masuk? otomatis saat data penghuni dibuat?).
+1. **[USULAN: booking tanpa login; setelah disetujui, Pemilik membuatkan akun Penghuni]** **Akun calon penghuni.** Charter hanya punya tiga akun. Apakah calon penghuni booking tanpa login (isi nama + no HP + upload DP), atau perlu registrasi? Bagaimana booking yang disetujui berubah jadi akun Penghuni?
+2. **[ASUMSI dipakai: Penjaga hanya melihat data penghuni, tanpa foto KTP]** **Hak Penjaga Kos** untuk mengelola data penghuni (selain foto KTP) dan melihat riwayat transaksi. Tidak disebut eksplisit.
+3. **[ASUMSI dipakai: otomatis `TERISI` saat data penghuni dimasukkan ke kamar; otomatis `KOSONG` saat penghuni keluar/pindah]** **Transisi `TERBOOKING` → `TERISI`.** Kapan dan oleh siapa (saat penghuni masuk? otomatis saat data penghuni dibuat?).
 4. **Booking ditolak.** Apa yang terjadi pada DP dan status kamar?
 5. **Nominal DP dan deposit.** Tetap atau per kamar? Apakah DP sama dengan deposit?
-6. **Tanggal jatuh tempo.** Tanggal tetap tiap bulan atau mengikuti tanggal masuk penghuni?
+6. **[ASUMSI dipakai: ikut tanggal masuk; tanggal 29–31 dibulatkan ke 28]** **Tanggal jatuh tempo.** Tanggal tetap tiap bulan atau mengikuti tanggal masuk penghuni?
 7. **Kategori pemasukan/pengeluaran** dan **format laporan keuangan.** Menurut asumsi charter ditetapkan bersama pemilik saat analisis kebutuhan.
 8. **Notifikasi booking ke pemilik.** Cukup in-app, atau juga email?
 

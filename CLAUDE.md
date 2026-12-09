@@ -19,12 +19,13 @@ Baca sebelum menulis kode:
 - Input divalidasi zod di server. Jangan `data: input` mentah ke Prisma.
 - Query memakai `select`. `fotoIdentitasPath` hanya untuk role dengan izin `penghuni: ["read-identitas"]`.
 - File di `features/*/server/` diawali `import "server-only";`.
-- Uang `Int` rupiah. Perubahan multi-tabel dalam `prisma.$transaction`.
-- Login dan aksi auth sensitif lewat `authClient` (HTTP, kena rate limit), bukan `auth.api.*` dari Server Action.
+- Uang `Int` rupiah. Perubahan multi-tabel dalam `transaksi()` (`src/server/db/transaksi.ts`), bukan `prisma.$transaction` langsung.
+- Log lewat `log` dari `src/server/log.ts`, bukan `console.*`. Upload dibatasi `cobaAmbilJatah("upload", ...)`.
+- Login dan ganti password sendiri lewat `authClient` (HTTP, kena rate limit). Aksi admin (buat akun, reset, nonaktifkan) lewat Server Action + `auth.api.*` dengan `headers`.
 - Jangan membaca, menampilkan, atau mengirim isi `.env` dan secret lain.
 - Skema berubah → `npm run db:migrate -- --name ...`. Migrasi yang sudah ada tidak diedit.
 - Fitur di luar scope charter (TASKS.md §10) tidak dikerjakan. Aturan bisnis yang belum jelas (TASKS.md §9) ditanyakan, tidak dikarang.
 
 ## Verifikasi
 
-Sebelum menyatakan selesai: `npm run typecheck` dan `npm run lint`.
+Sebelum menyatakan selesai: `npm run typecheck`, `npm run lint`, dan `npm test`.

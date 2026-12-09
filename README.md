@@ -10,7 +10,7 @@ Stack: Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL
 
 ## Menjalankan di Lokal
 
-Butuh: Node.js 20+, dan Docker Desktop (atau PostgreSQL yang sudah terpasang).
+Butuh: Node.js 22+, dan Docker Desktop (atau PostgreSQL yang sudah terpasang).
 
 ```bash
 # 1. Install dependency (otomatis menjalankan prisma generate)
@@ -45,6 +45,8 @@ Tidak ada halaman daftar akun. Akun Penjaga Kos dan Penghuni dibuat oleh Pemilik
 | `npm run build` | Build produksi |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Cek tipe TypeScript |
+| `npm test` | Unit test (Vitest), tanpa database |
+| `npm run test:watch` | Unit test, jalan ulang otomatis saat file berubah |
 | `npm run db:up` | Jalankan PostgreSQL di Docker |
 | `npm run db:migrate` | Buat/jalankan migrasi setelah mengubah `prisma/schema.prisma` |
 | `npm run db:deploy` | Jalankan migrasi di server produksi |
@@ -59,3 +61,23 @@ Tidak ada halaman daftar akun. Akun Penjaga Kos dan Penghuni dibuat oleh Pemilik
 3. Commit file `schema.prisma` **dan** folder migrasi baru di `prisma/migrations/`
 
 Jangan mengedit file migrasi yang sudah di-commit.
+
+## Produksi (Docker)
+
+```bash
+docker build -t kosman .                                   # aplikasi
+docker build -t kosman-migrate --target migrator .         # alat migrasi
+docker run --rm --env-file .env kosman-migrate             # jalankan migrasi
+docker run --rm --env-file .env kosman-migrate npx prisma db seed   # sekali, saat awal
+docker run -d --name kosman --restart unless-stopped --env-file .env \
+  -p 127.0.0.1:3000:3000 -v kosman-storage:/data/storage kosman
+```
+
+- Port hanya dibuka ke `127.0.0.1`; reverse proxy (Caddy/Nginx + HTTPS) yang meneruskan dari internet.
+- Volume `kosman-storage` berisi foto kamar dan KTP: **wajib ikut backup**.
+- `GET /api/health` mengembalikan 200 jika aplikasi dan database siap, 503 jika database tidak terhubung. Dipakai `HEALTHCHECK` Docker dan bisa dipakai uptime monitor.
+- Log aplikasi berupa JSON satu baris: `docker logs kosman`.
+
+## CI
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) menjalankan validasi skema Prisma, typecheck, lint, unit test, dan build di setiap push ke `main`/`dev` dan setiap pull request.

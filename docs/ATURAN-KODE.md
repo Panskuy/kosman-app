@@ -96,14 +96,17 @@ Berlaku juga untuk komplain umum: hanya Pemilik, Penjaga, dan pelapor (`pelaporI
 ### 2.7 Error
 
 - Ke client hanya kirim pesan umum dalam bahasa Indonesia ("Gagal menyimpan data kamar"). Jangan kirim `error.message` dari Prisma, stack trace, atau nama tabel.
-- Detail error dicatat di server dengan `console.error`, tanpa data pribadi (lihat §3).
+- Detail error dicatat di server dengan `log.error("kejadian", error, { id })` dari `src/server/log.ts` (JSON satu baris), tanpa data pribadi (lihat §3). Jangan `console.*` langsung.
 - Gunakan tipe hasil yang seragam (§6.2), jangan `throw` ke UI untuk error yang bisa diduga.
 
 ### 2.8 Lain-lain
 
 - Dilarang: `dangerouslySetInnerHTML`, `eval`, `new Function`, `$queryRawUnsafe`, `$executeRawUnsafe`.
 - Redirect setelah login hanya ke path internal (diawali `/`, bukan `//` atau `http`), untuk mencegah open redirect lewat `?next=`.
-- Rate limit Better Auth jangan dimatikan. Rate limit hanya berlaku untuk request HTTP ke `/api/auth/*`, jadi **login, ganti password, dan aksi sensitif lain wajib lewat `authClient`**, bukan `auth.api.*` dari Server Action.
+- Rate limit Better Auth jangan dimatikan. Rate limit hanya berlaku untuk request HTTP ke `/api/auth/*`, jadi **aksi yang memeriksa password (login, ganti password sendiri) wajib lewat `authClient`**, bukan `auth.api.*` dari Server Action. Kalau tidak, password bisa ditebak tanpa batas.
+- Aksi admin oleh Pemilik yang sudah login (buat akun, reset password orang lain, nonaktifkan akun) justru lewat Server Action yang memanggil `auth.api.*` **dengan `headers: await headers()`**. Dengan begitu server bisa menambah pengecekan sendiri (misalnya tidak boleh mengubah akun Pemilik atau diri sendiri), dan plugin admin tetap memeriksa izin sesi.
+- Aksi yang menerima upload memanggil `cobaAmbilJatah("upload", session.user.id)` dari `src/server/rate-limit.ts` sebelum memproses file.
+- Header keamanan (CSP, HSTS, X-Frame-Options, dll.) diatur di `next.config.ts`. Jika menambah script/gambar dari domain lain, domain itu harus ditambahkan ke CSP secara sadar.
 - Saat pengembangan, jangan menonaktifkan pengecekan keamanan "sementara". Itu sering lupa dikembalikan.
 
 ---
@@ -142,8 +145,9 @@ Data sensitif di KOSMAN: foto KTP/KTM, nomor HP, kontak darurat, bukti transfer,
 - **Tanggal:** disimpan UTC. Tampilkan dengan zona `Asia/Jakarta`. Field yang hanya tanggal (jatuh tempo, tanggal masuk) memakai `@db.Date`.
 - **Perubahan banyak tabel wajib dalam transaksi.** Contoh: setujui booking = update booking + update status kamar + catat transaksi DP.
   ```ts
-  await prisma.$transaction(async (tx) => { ... });
+  await transaksi(async (tx) => { ... }); // src/server/db/transaksi.ts
   ```
+  Pakai `transaksi()`, bukan `prisma.$transaction` langsung: sudah ada batas waktu dan retry otomatis saat deadlock. Karena bisa diulang, jangan simpan/hapus file atau kirim email di dalamnya.
 - **Cegah bentrok status (race condition):** ubah status dengan syarat status lama, lalu cek jumlah baris yang berubah.
   ```ts
   const { count } = await tx.kamar.updateMany({
@@ -252,7 +256,7 @@ export async function buatKamar(input: unknown): Promise<ActionResult<{ id: stri
     revalidatePath("/admin/kamar");                                // 4. revalidate
     return { ok: true, data: kamar };                              // 5. hasil
   } catch (error) {
-    console.error("buatKamar gagal", error);
+    log.error("buatKamar gagal", error);
     return { ok: false, error: "Gagal menyimpan data kamar" };
   }
 }
@@ -370,7 +374,7 @@ Breaking change (mengubah perilaku yang sudah dipakai modul lain): tambahkan `!`
 
 - Satu commit = satu perubahan logis. Jangan menggabungkan fitur kamar dan perbaikan laporan dalam satu commit.
 - Perubahan skema + migrasi + kode yang memakainya boleh satu commit agar tidak ada commit yang rusak.
-- Setiap commit harus lolos `npm run typecheck` dan `npm run lint`.
+- Setiap commit harus lolos `npm run typecheck`, `npm run lint`, dan `npm test`.
 
 ### 10.4 Branch
 
@@ -409,6 +413,7 @@ Hal yang tidak jelas di charter (TASKS.md §9) ditanyakan ke BA/PM dulu. Jangan 
 
 - [ ] `npm run typecheck` lolos
 - [ ] `npm run lint` lolos
+- [ ] `npm test` lolos
 - [ ] Setiap Server Action / route handler baru memanggil `requirePermission`
 - [ ] Input divalidasi zod di server
 - [ ] Data milik user dibatasi dengan ID dari sesi (bukan dari input)
