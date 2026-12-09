@@ -14,13 +14,13 @@ export function InfoAkun({ user, role }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium">{user.name}</p>
-        <p className="truncate text-xs text-neutral-500">
+        <p className="truncate text-sm font-semibold">{user.name}</p>
+        <p className="truncate text-xs text-redup">
           {ROLE_LABEL[role]} · {user.email}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link href="/admin/akun" className="text-sm text-neutral-700 underline underline-offset-2 hover:text-neutral-900">
+        <Link href="/admin/akun" className="inline-flex min-h-11 items-center text-sm text-tinta underline underline-offset-2 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           Ganti password
         </Link>
         <LogoutButton />

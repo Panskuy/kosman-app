@@ -11,14 +11,29 @@ export default async function AkunSayaPage() {
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Akun saya</h1>
-        <p className="mt-1 text-sm text-neutral-600">
-          {user.name} · {ROLE_LABEL[role]} · {user.email}
-        </p>
-      </div>
-      <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-6">
-        <h2 className="text-lg font-semibold">Ganti password</h2>
+      <h1 className="text-[30px] leading-9">Akun saya</h1>
+
+      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-[14px] border border-garis bg-permukaan p-5 text-sm">
+        <dt className="text-redup">Nama</dt>
+        <dd className="min-w-0 font-semibold break-words">{user.name}</dd>
+        <dt className="text-redup">Peran</dt>
+        <dd>{ROLE_LABEL[role]}</dd>
+        <dt className="text-redup">Email</dt>
+        <dd className="min-w-0 break-all">{user.email}</dd>
+      </dl>
+
+      <section
+        aria-labelledby="ganti-password-judul"
+        className="flex flex-col gap-4 rounded-[14px] border border-garis bg-permukaan p-5"
+      >
+        <div>
+          <h2 id="ganti-password-judul" className="font-display text-xl">
+            Ganti password
+          </h2>
+          <p className="mt-1 text-sm text-redup">
+            Setelah diganti, akun ini otomatis keluar dari perangkat lain.
+          </p>
+        </div>
         <FormGantiPassword />
       </section>
     </div>

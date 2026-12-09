@@ -90,7 +90,7 @@ export function FormGantiPassword() {
         <FieldError id={`${field}-error`} message={errorField[field]} />
       ) : (
         hint && (
-          <p id={`${field}-hint`} className="text-xs text-neutral-500">
+          <p id={`${field}-hint`} className="text-sm text-redup">
             {hint}
           </p>
         )
@@ -101,12 +101,12 @@ export function FormGantiPassword() {
   return (
     <form onSubmit={kirim} noValidate className="flex flex-col gap-5">
       {errorForm && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {errorForm}
         </p>
       )}
       {berhasil && (
-        <p role="status" className="rounded-md bg-brand-soft px-3 py-2.5 text-sm text-brand">
+        <p role="status" className="rounded-[10px] bg-ok-soft px-3 py-2.5 text-sm text-ok">
           Password berhasil diganti. Akun ini sudah dikeluarkan dari perangkat lain.
         </p>
       )}
@@ -115,7 +115,7 @@ export function FormGantiPassword() {
       {input("passwordBaru", "Password baru", "new-password", `Minimal ${PASSWORD_MIN} karakter.`)}
       {input("konfirmasi", "Ulangi password baru", "new-password")}
 
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 self-start text-sm">
         <input type="checkbox" checked={lihat} onChange={(e) => setLihat(e.target.checked)} className="accent-brand" />
         Tampilkan password
       </label>
