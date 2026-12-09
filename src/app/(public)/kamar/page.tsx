@@ -43,7 +43,7 @@ export default async function DaftarKamarPublikPage() {
             return (
               <li key={k.id}>
                 <Link
-                  href={`/kamar/${k.id}`}
+                  href={`/kamar/${k.slug}`}
                   className="group flex h-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <div className="relative aspect-4/3 bg-neutral-100">

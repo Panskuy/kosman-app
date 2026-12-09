@@ -1,0 +1,56 @@
+import { Chip } from "@/components/ui/Chip";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+
+import { namaBulan } from "../periode";
+import { NADA_TAGIHAN, STATUS_TAGIHAN_LABEL } from "../schemas/pembayaran-schema";
+import type { TagihanSaya } from "../server/pembayaran-queries";
+import { FormUnggahBukti } from "./FormUnggahBukti";
+
+/** Kartu satu tagihan untuk penghuni (DESIGN.md §6.9). */
+export function KartuTagihan({ tagihan, hariIni }: { tagihan: TagihanSaya; hariIni: Date }) {
+  const judulId = `tagihan-${tagihan.id}`;
+  const terakhir = tagihan.pembayaran[0];
+  const lewatTempo = tagihan.status === "BELUM_BAYAR" && tagihan.jatuhTempo < hariIni;
+
+  return (
+    <section aria-labelledby={judulId} className="flex flex-col gap-3 rounded-[14px] border border-garis bg-permukaan p-4">
+      <div className="flex items-start justify-between gap-3">
+        <h2 id={judulId} className="font-display text-xl leading-7">
+          Tagihan {namaBulan(tagihan.bulan)} {tagihan.tahun}
+        </h2>
+        <Chip nada={NADA_TAGIHAN[tagihan.status]}>{STATUS_TAGIHAN_LABEL[tagihan.status]}</Chip>
+      </div>
+
+      <p className="font-display text-[30px] leading-9 tabular-nums">{formatRupiah(tagihan.nominal)}</p>
+      <p className="text-sm text-redup">
+        Jatuh tempo {formatTanggal(tagihan.jatuhTempo)}
+        {lewatTempo && <span className="font-semibold text-danger"> · sudah lewat jatuh tempo</span>}
+      </p>
+
+      {tagihan.status === "BELUM_BAYAR" && (
+        <>
+          {terakhir?.status === "DITOLAK" && (
+            <p className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
+              Bukti sebelumnya ditolak pemilik
+              {terakhir.alasanPenolakan ? `: ${terakhir.alasanPenolakan}` : "."} Kirim ulang bukti yang benar.
+            </p>
+          )}
+          <FormUnggahBukti tagihanId={tagihan.id} />
+        </>
+      )}
+
+      {tagihan.status === "MENUNGGU_VERIFIKASI" && (
+        <p className="text-sm">
+          Bukti sudah dikirim{terakhir ? ` ${formatTanggal(terakhir.createdAt)}` : ""}, menunggu pemeriksaan pemilik.
+        </p>
+      )}
+
+      {tagihan.status === "LUNAS" && (
+        <p className="text-sm">
+          Lunas
+          {terakhir?.diverifikasiPada ? `, diverifikasi ${formatTanggal(terakhir.diverifikasiPada)}` : ""}.
+        </p>
+      )}
+    </section>
+  );
+}

@@ -23,7 +23,7 @@ const MENU_ADMIN: MenuGroup[] = [
       { href: "/admin/kamar", label: "Kamar", izin: { kamar: ["update-status"] }, siap: true },
       { href: "/admin/penghuni", label: "Penghuni", izin: { penghuni: ["read"] }, siap: true },
       { href: "/admin/booking", label: "Booking", izin: { booking: ["read"] }, siap: false },
-      { href: "/admin/pembayaran", label: "Pembayaran", izin: { tagihan: ["read-all"] }, siap: false },
+      { href: "/admin/pembayaran", label: "Pembayaran", izin: { tagihan: ["read-all"] }, siap: true },
       { href: "/admin/komplain", label: "Komplain", izin: { komplain: ["read-all"] }, siap: false },
       { href: "/admin/pengumuman", label: "Pengumuman", izin: { pengumuman: ["create"] }, siap: false },
     ],
@@ -40,6 +40,16 @@ const MENU_ADMIN: MenuGroup[] = [
     items: [{ href: "/admin/pengguna", label: "Akun Pengguna", izin: { user: ["list"] }, siap: true }],
   },
 ];
+
+/**
+ * Tab area /penghuni (DESIGN.md §6.8). Hanya halaman yang sudah ada;
+ * tambahkan Komplain di commit yang sama dengan pembuatan halamannya (1.4.4).
+ */
+export const MENU_PENGHUNI = [
+  { href: "/penghuni/beranda", label: "Beranda" },
+  { href: "/penghuni/tagihan", label: "Tagihan" },
+  { href: "/penghuni/profil", label: "Profil" },
+] as const;
 
 /** Menu yang boleh dilihat role ini dan halamannya sudah ada. Grup kosong dibuang. */
 export function menuAdminUntuk(role: Role): MenuGroup[] {

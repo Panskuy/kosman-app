@@ -119,7 +119,7 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
           <Data label="Kamar">
             {penghuni.kamar ? (
               <Link
-                href={`/admin/kamar/${penghuni.kamar.id}`}
+                href={`/admin/kamar/${penghuni.kamar.slug}`}
                 className="text-brand underline-offset-2 hover:underline"
               >
                 Kamar {penghuni.kamar.nomor}

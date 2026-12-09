@@ -113,6 +113,7 @@ enum StatusKamar {
 model Kamar {
   id        String      @id @default(cuid())
   nomor     String      @unique
+  slug      String      @unique // URL /kamar/[slug], diturunkan dari nomor (features/kamar/slug.ts)
   tipe      TipeKamar
   harga     Int // rupiah per bulan
   fasilitas String[]

@@ -1,19 +1,25 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { StatusKamarBadge } from "@/features/kamar/components/StatusKamarBadge";
 import { TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
 import { ambilKamarPublik } from "@/features/kamar/server/kamar-queries";
+import { slugKamarSah } from "@/features/kamar/slug";
 import { formatRupiah } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ slug: string }> };
+
+/** Parameter yang bukan bentuk slug tidak perlu sampai ke database. */
+function cariKamar(slug: string) {
+  return slugKamarSah(slug) ? ambilKamarPublik(slug) : null;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const kamar = await ambilKamarPublik((await params).id);
+  const kamar = await cariKamar((await params).slug);
   if (!kamar) return { title: "Kamar tidak ditemukan" };
   return {
     title: `Kamar ${kamar.nomor}`,
@@ -28,7 +34,12 @@ const KETERANGAN_STATUS = {
 } as const;
 
 export default async function DetailKamarPublikPage({ params }: Props) {
-  const kamar = await ambilKamarPublik((await params).id);
+  const { slug } = await params;
+  // Alamat yang diketik dengan huruf besar (/kamar/A3) diarahkan ke bentuk bakunya.
+  const kecil = slug.toLowerCase();
+  if (kecil !== slug && slugKamarSah(kecil)) permanentRedirect(`/kamar/${kecil}`);
+
+  const kamar = await cariKamar(slug);
   if (!kamar) notFound();
 
   const [fotoUtama, ...fotoLain] = kamar.foto;

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MenuGroup } from "@/config/navigation";
 
+import { NamaKos } from "./NamaKos";
 import { NavMenu } from "./NavMenu";
 
 type Props = {
@@ -48,34 +49,34 @@ export function MobileNav({ groups, footer }: Props) {
         onClick={() => setTerbuka(true)}
         aria-expanded={terbuka}
         aria-controls="menu-hp"
-        className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="h-11 rounded-[10px] border border-garis-input bg-permukaan px-4 text-sm font-semibold text-tinta hover:bg-segmen focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         Menu
       </button>
 
       {terbuka && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div aria-hidden="true" className="absolute inset-0 bg-neutral-900/40" onClick={() => setTerbuka(false)} />
+          <div aria-hidden="true" className="absolute inset-0 bg-tinta/40" onClick={() => setTerbuka(false)} />
           <div
             ref={panelRef}
             id="menu-hp"
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-white px-3 py-4"
+            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-permukaan px-3 py-4 shadow-lg"
           >
             <div className="flex items-center justify-between px-3">
-              <span className="font-semibold">KOSMAN</span>
+              <NamaKos />
               <button
                 type="button"
                 onClick={() => setTerbuka(false)}
-                className="rounded-md px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-brand"
+                className="h-11 rounded-md px-3 text-sm font-semibold text-tinta hover:bg-segmen focus-visible:outline-2 focus-visible:outline-brand"
               >
                 Tutup
               </button>
             </div>
             <NavMenu groups={groups} onNavigate={() => setTerbuka(false)} />
-            <div className="mt-auto border-t border-neutral-200 px-3 pt-4">{footer}</div>
+            <div className="mt-auto border-t border-garis px-3 pt-4">{footer}</div>
           </div>
         </div>
       )}

@@ -1,25 +1,60 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LogoutButton } from "@/features/auth/components/LogoutButton";
+import { PelatKamar } from "@/components/ui/PelatKamar";
+import { KartuTagihan } from "@/features/pembayaran/components/KartuTagihan";
+import { hariIniWib } from "@/features/pembayaran/periode";
+import { ambilTagihanSaya, type TagihanSaya } from "@/features/pembayaran/server/pembayaran-queries";
 import { requireRole } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Beranda" };
 
-// TODO(FE, 1.4.2): ganti dengan beranda penghuni (tagihan, pengumuman, komplain).
+/** Tagihan yang paling perlu perhatian: yang belum lunas paling lama, atau tagihan terbaru jika semua lunas. */
+function tagihanUtama(tagihan: TagihanSaya[]): TagihanSaya | undefined {
+  const belumLunas = tagihan.filter((t) => t.status !== "LUNAS");
+  return belumLunas.at(-1) ?? tagihan[0];
+}
+
+// TODO(FE, 1.4.4 / 1.4.5): tambahkan pengumuman terbaru dan komplain saya setelah modulnya dibuat.
 export default async function PenghuniBerandaPage() {
   const { user } = await requireRole("penghuni");
+  const { penghuni, tagihan } = await ambilTagihanSaya();
+  const utama = tagihanUtama(tagihan);
+  const jumlahBelumLunas = tagihan.filter((t) => t.status !== "LUNAS").length;
+  const sisaLain = utama && utama.status !== "LUNAS" ? jumlahBelumLunas - 1 : 0;
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-12">
-      <h1 className="text-2xl font-semibold">Halo, {user.name}</h1>
-      <p className="text-neutral-600">Beranda penghuni belum dibuat.</p>
-      <div className="flex flex-wrap items-center gap-4">
-        <Link href="/penghuni/profil" className="text-sm text-neutral-700 underline underline-offset-2 hover:text-neutral-900">
-          Profil dan ganti password
-        </Link>
-        <LogoutButton />
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[26px] leading-8">Halo, {user.name}</h1>
+        {penghuni?.kamarNomor && <PelatKamar nomor={penghuni.kamarNomor} />}
       </div>
-    </main>
+
+      {!penghuni ? (
+        <p className="rounded-[14px] border border-garis bg-permukaan p-4">
+          Data hunian kamu belum dilengkapi pemilik kos. Tagihan akan muncul di sini setelah pemilik mencatat kamar
+          yang kamu tempati.
+        </p>
+      ) : !utama ? (
+        <p className="rounded-[14px] border border-garis bg-permukaan p-4">
+          Belum ada tagihan. Tagihan bulanan muncul di sini setelah diterbitkan pemilik, dengan jatuh tempo tiap
+          tanggal {penghuni.hariJatuhTempo}.
+        </p>
+      ) : (
+        <>
+          {utama.status === "LUNAS" && <p className="text-redup">Semua tagihan kamu sudah lunas.</p>}
+          <KartuTagihan tagihan={utama} hariIni={hariIniWib()} />
+          {sisaLain > 0 && (
+            <p className="text-sm font-semibold text-danger">Masih ada {sisaLain} tagihan lain yang belum lunas.</p>
+          )}
+          <Link
+            href="/penghuni/tagihan"
+            className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Lihat semua tagihan dan riwayat bayar
+          </Link>
+        </>
+      )}
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 import type { StatusKamar, TipeKamar } from "@prisma/client";
 import { z } from "zod";
 
+import { slugKamar } from "../slug";
+
 export const TIPE_KAMAR = ["AC", "NON_AC"] as const satisfies readonly TipeKamar[];
 export const STATUS_KAMAR = ["KOSONG", "TERBOOKING", "TERISI"] as const satisfies readonly StatusKamar[];
 
@@ -47,7 +49,9 @@ export const kamarSchema = z.object({
     .trim()
     .min(1, "Nomor kamar wajib diisi")
     .max(20, "Nomor kamar maksimal 20 karakter")
-    .regex(/^[\p{L}\p{N} .-]+$/u, "Hanya huruf, angka, spasi, titik, dan tanda hubung"),
+    .regex(/^[\p{L}\p{N} .-]+$/u, "Hanya huruf, angka, spasi, titik, dan tanda hubung")
+    // Nomor dipakai sebagai alamat halaman kamar, jadi minimal satu huruf A-Z atau angka.
+    .refine((v) => slugKamar(v) !== "", "Nomor kamar harus memuat huruf A-Z atau angka"),
   tipe: z.enum(TIPE_KAMAR, "Pilih tipe kamar"),
   harga,
   fasilitas,

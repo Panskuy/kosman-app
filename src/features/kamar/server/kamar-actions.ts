@@ -22,20 +22,28 @@ import {
   STATUS_KAMAR_LABEL,
   ubahStatusSchema,
 } from "../schemas/kamar-schema";
+import { slugKamar } from "../slug";
 
 const FORMAT_FOTO = ["jpg", "png", "webp"] as const;
 
-function segarkan(kamarId?: string) {
-  revalidatePath("/admin/kamar");
-  revalidatePath("/kamar");
-  if (kamarId) {
-    revalidatePath(`/admin/kamar/${kamarId}`);
-    revalidatePath(`/kamar/${kamarId}`);
-  }
+/** Daftar dan semua halaman detail kamar (admin & publik). */
+function segarkan() {
+  revalidatePath("/admin/kamar", "layout");
+  revalidatePath("/kamar", "layout");
 }
 
-function nomorSudahDipakai(error: unknown) {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+const NOMOR_DIPAKAI = "Nomor kamar sudah dipakai kamar lain";
+const NOMOR_MIRIP =
+  "Nomor kamar terlalu mirip dengan kamar lain. Huruf besar/kecil, spasi, dan tanda baca tidak membedakan nomor";
+
+/** Pesan untuk pelanggaran unik nomor/slug, atau null jika error lain. */
+function pesanNomorBentrok(error: unknown): string | null {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") return null;
+  return String(error.meta?.target ?? "").includes("slug") ? NOMOR_MIRIP : NOMOR_DIPAKAI;
+}
+
+function gagalNomor(pesan: string): ActionResult {
+  return { ok: false, error: pesan + ".", fieldErrors: { nomor: [pesan] } };
 }
 
 function bacaFormKamar(formData: FormData) {
@@ -49,7 +57,6 @@ function bacaFormKamar(formData: FormData) {
 }
 
 const GAGAL_VALIDASI = "Periksa kembali isian form.";
-const NOMOR_DIPAKAI = "Nomor kamar sudah dipakai kamar lain";
 
 // ---------------------------------------------------------------------------
 
@@ -61,21 +68,19 @@ export async function buatKamar(_prev: ActionResult | null, formData: FormData):
     return { ok: false, error: GAGAL_VALIDASI, fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  let id: string;
+  const slug = slugKamar(parsed.data.nomor);
   try {
-    const kamar = await prisma.kamar.create({ data: parsed.data, select: { id: true } });
-    id = kamar.id;
+    await prisma.kamar.create({ data: { ...parsed.data, slug }, select: { id: true } });
   } catch (error) {
-    if (nomorSudahDipakai(error)) {
-      return { ok: false, error: NOMOR_DIPAKAI + ".", fieldErrors: { nomor: [NOMOR_DIPAKAI] } };
-    }
+    const bentrok = pesanNomorBentrok(error);
+    if (bentrok) return gagalNomor(bentrok);
     log.error("buatKamar gagal", error);
     return { ok: false, error: "Gagal menyimpan kamar. Coba lagi." };
   }
 
-  segarkan(id);
+  segarkan();
   // Lanjut ke halaman detail agar foto bisa langsung ditambahkan.
-  redirect(`/admin/kamar/${id}?baru=1`);
+  redirect(`/admin/kamar/${slug}?baru=1`);
 }
 
 export async function ubahKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -89,18 +94,23 @@ export async function ubahKamar(_prev: ActionResult | null, formData: FormData):
     return { ok: false, error: GAGAL_VALIDASI, fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
+  const lama = await prisma.kamar.findUnique({ where: { id: kamarId.data }, select: { slug: true } });
+  if (!lama) return { ok: false, error: "Kamar tidak ditemukan." };
+
+  const slug = slugKamar(parsed.data.nomor);
   try {
-    const hasil = await prisma.kamar.updateMany({ where: { id: kamarId.data }, data: parsed.data });
+    const hasil = await prisma.kamar.updateMany({ where: { id: kamarId.data }, data: { ...parsed.data, slug } });
     if (hasil.count === 0) return { ok: false, error: "Kamar tidak ditemukan." };
   } catch (error) {
-    if (nomorSudahDipakai(error)) {
-      return { ok: false, error: NOMOR_DIPAKAI + ".", fieldErrors: { nomor: [NOMOR_DIPAKAI] } };
-    }
+    const bentrok = pesanNomorBentrok(error);
+    if (bentrok) return gagalNomor(bentrok);
     log.error("ubahKamar gagal", error, { kamarId: kamarId.data });
     return { ok: false, error: "Gagal menyimpan perubahan. Coba lagi." };
   }
 
-  segarkan(kamarId.data);
+  segarkan();
+  // Nomor berubah berarti alamat halaman ikut berubah; alamat lama sudah tidak ada.
+  if (slug !== lama.slug) redirect(`/admin/kamar/${slug}?alamatBaru=1`);
   return { ok: true, data: undefined, message: "Perubahan disimpan." };
 }
 
@@ -145,7 +155,7 @@ export async function ubahStatusKamar(_prev: ActionResult | null, formData: Form
     return { ok: false, error: "Status kamar sudah diubah orang lain. Muat ulang halaman lalu coba lagi." };
   }
 
-  segarkan(kamarId);
+  segarkan();
   return { ok: true, data: undefined, message: `Status diubah menjadi ${STATUS_KAMAR_LABEL[statusBaru]}.` };
 }
 
@@ -186,7 +196,7 @@ export async function hapusKamar(_prev: ActionResult | null, formData: FormData)
   const gagal = (await Promise.allSettled(hasil.foto.map((key) => hapusFile(key)))).filter((r) => r.status === "rejected");
   if (gagal.length) log.warn("sebagian file foto kamar tidak terhapus", { kamarId: kamarId.data, jumlah: gagal.length });
 
-  segarkan(kamarId.data);
+  segarkan();
   redirect("/admin/kamar");
 }
 
@@ -226,7 +236,7 @@ export async function tambahFotoKamar(_prev: ActionResult | null, formData: Form
     return { ok: false, error: "Gagal menyimpan foto. Coba lagi." };
   }
 
-  segarkan(kamar.id);
+  segarkan();
   return { ok: true, data: undefined, message: "Foto ditambahkan." };
 }
 
@@ -247,6 +257,6 @@ export async function hapusFotoKamar(_prev: ActionResult | null, formData: FormD
   await prisma.fotoKamar.delete({ where: { id: foto.id } });
   await hapusFile(foto.path).catch((error) => log.error("hapus file foto kamar gagal", error, { key: foto.path }));
 
-  segarkan(kamarId.data);
+  segarkan();
   return { ok: true, data: undefined, message: "Foto dihapus." };
 }

@@ -33,11 +33,11 @@ export function Dialog({ open, onClose, title, children }: Props) {
         if (event.target === event.currentTarget) onClose();
       }}
       aria-labelledby={judulId}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-white p-0 text-neutral-900 backdrop:bg-neutral-900/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[14px] bg-permukaan p-0 text-tinta shadow-lg backdrop:bg-tinta/40"
     >
       {open && (
         <div className="flex flex-col gap-5 p-6">
-          <h2 id={judulId} className="text-lg font-semibold">
+          <h2 id={judulId} className="font-display text-xl">
             {title}
           </h2>
           {children}

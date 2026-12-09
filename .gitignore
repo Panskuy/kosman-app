@@ -38,7 +38,7 @@ yarn-error.log*
 /storage
 
 # dokumen proyek (berisi data pribadi anggota tim, simpan di Drive, bukan repo)
-*.docx
+*.doc
 *.xlsx
 *.pdf
 

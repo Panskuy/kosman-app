@@ -1,25 +1,76 @@
 @import "tailwindcss";
 
 /*
- * Token desain sementara, sampai mockup UI/UX (WBS 1.2.4) final.
- * Ganti nilai di sini saja; komponen memakai nama token, bukan kode warna.
- *
- * brand: cokelat jahe, merujuk nama "Zanjabila" (zanjabil = jahe).
- * Teks putih di atas brand: rasio kontras 7,1:1 (lolos WCAG AA dan AAA).
+ * Token desain Opsi A "Jahe Hangat" (DESIGN.md §2). Komponen memakai nama token, bukan kode warna.
+ * Rasio kontras setiap pasangan teks ada di DESIGN.md §2.2 (semua lolos WCAG AA).
  */
 @theme {
+  --color-latar: #fbf6ef;
+  --color-permukaan: #fffdf9;
+  --color-tinta: #2a1c12;
+  --color-redup: #6b5646;
+  --color-garis: #e8dccb;
+  /* tepi elemen interaktif: `garis` hanya 1,33:1, jadi input & tombol sekunder memakai ini (3,64:1) */
+  --color-garis-input: #94826f;
+
   --color-brand: #8a4513;
   --color-brand-hover: #723810;
   --color-brand-soft: #f6ede6;
 
+  --color-segmen: #f3eadf;
+  --color-foto: #efe6da;
+  --color-kuningan: #d9b97e;
+  --color-kuningan-garis: #b8955a;
+
+  /* warna status: hanya untuk status, bukan dekorasi */
+  --color-ok: #355e3b;
+  --color-ok-soft: #e4ede1;
+  --color-warn: #7a4f00;
+  --color-warn-soft: #fbefd5;
+  --color-netral: #5a4a3e;
+  --color-netral-soft: #efe6da;
   --color-danger: #b42318;
-  --color-danger-soft: #fef3f2;
+  --color-danger-soft: #fdecea;
+
+  /*
+   * Skala neutral Tailwind diganti nada krem-cokelat agar halaman lama (yang memakai neutral-*)
+   * ikut palet yang sama. 300 = tepi interaktif, 500/600 = teks sekunder (>= 4,5:1 di latar).
+   */
+  --color-neutral-50: #fbf6ef;
+  --color-neutral-100: #f3eadf;
+  --color-neutral-200: #e8dccb;
+  --color-neutral-300: #94826f;
+  --color-neutral-400: #94826f;
+  --color-neutral-500: #6b5646;
+  --color-neutral-600: #5e4a3b;
+  --color-neutral-700: #4e3d30;
+  --color-neutral-800: #3b2b1f;
+  --color-neutral-900: #2a1c12;
+  --color-neutral-950: #1c120b;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 }
 
-body {
-  @apply bg-neutral-50 text-neutral-900;
+@layer base {
+  body {
+    @apply bg-latar text-tinta;
+  }
+
+  /* Judul halaman memakai serif papan nama (DESIGN.md §3). */
+  h1 {
+    @apply font-display;
+  }
+}
+
+/* DESIGN.md §10: semua transisi dimatikan bila pengguna meminta gerak dikurangi. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }

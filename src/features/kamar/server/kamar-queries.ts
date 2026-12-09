@@ -23,6 +23,7 @@ export async function ambilDaftarKamarAdmin(filter?: { status?: StatusKamar }) {
     select: {
       id: true,
       nomor: true,
+      slug: true,
       tipe: true,
       harga: true,
       status: true,
@@ -44,14 +45,15 @@ export async function hitungKamarPerStatus() {
   return hasil;
 }
 
-export async function ambilKamarAdmin(id: string) {
+export async function ambilKamarAdmin(slug: string) {
   await requirePermission({ kamar: ["update-status"] });
 
   const kamar = await prisma.kamar.findUnique({
-    where: { id },
+    where: { slug },
     select: {
       id: true,
       nomor: true,
+      slug: true,
       tipe: true,
       harga: true,
       fasilitas: true,
@@ -78,6 +80,7 @@ export type KamarRingkasAdmin = Awaited<ReturnType<typeof ambilDaftarKamarAdmin>
 const SELECT_PUBLIK = {
   id: true,
   nomor: true,
+  slug: true,
   tipe: true,
   harga: true,
   fasilitas: true,
@@ -93,8 +96,8 @@ export async function ambilDaftarKamarPublik() {
     .sort((a, b) => URUTAN_STATUS[a.status] - URUTAN_STATUS[b.status]);
 }
 
-export async function ambilKamarPublik(id: string) {
-  const kamar = await prisma.kamar.findUnique({ where: { id }, select: SELECT_PUBLIK });
+export async function ambilKamarPublik(slug: string) {
+  const kamar = await prisma.kamar.findUnique({ where: { slug }, select: SELECT_PUBLIK });
   if (!kamar) return null;
   const { foto, ...k } = kamar;
   return { ...k, foto: foto.map((f) => urlFile(f.path)) };

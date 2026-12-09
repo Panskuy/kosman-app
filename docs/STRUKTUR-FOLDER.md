@@ -25,7 +25,7 @@ kosman-app/
 └── src/
     ├── app/                      ROUTING SAJA
     │   ├── (public)/             Tanpa login: calon penghuni
-    │   │   └── kamar/[id]/booking
+    │   │   └── kamar/[slug]/booking
     │   ├── (auth)/login
     │   ├── (admin)/admin/        Pemilik + Penjaga Kos
     │   │   ├── dashboard         Dashboard kamar (3.10)
@@ -108,7 +108,7 @@ Nama dalam kurung seperti `(admin)` tidak muncul di URL. Fungsinya supaya tiap k
 
 | Group | URL | Siapa |
 |---|---|---|
-| `(public)` | `/kamar`, `/kamar/12/booking` | Semua orang |
+| `(public)` | `/kamar`, `/kamar/a3/booking` | Semua orang |
 | `(auth)` | `/login` | Belum login |
 | `(admin)` | `/admin/...` | Pemilik, Penjaga Kos (halaman `keuangan` dan `laporan` hanya Pemilik) |
 | `(penghuni)` | `/penghuni/...` | Penghuni |

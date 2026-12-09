@@ -17,7 +17,7 @@ Kriteria penerimaan (✅ AC) diambil dari charter. Sub-task di bawahnya adalah r
 | Platform | Web (bukan mobile) |
 | Stack saat ini (repo) | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | Database & auth | PostgreSQL, Prisma 6, Better Auth |
-| Belum ditentukan | Penyimpanan file (foto/bukti), kanal email, library PDF/Excel, hosting. Lihat [Keputusan Teknis](#8-keputusan-teknis-yang-perlu-diambil) |
+| Belum ditentukan | Kanal email/pengingat, mekanisme cron, library PDF/Excel, hosting produksi. Lihat [Keputusan Teknis](#8-keputusan-teknis-yang-perlu-diambil) |
 | Fase 1 | Minggu 5–7 (27 Okt – 16 Nov 2026): setup, akun, kamar, penghuni |
 | Fase 2 | Minggu 6–9 (3 – 30 Nov 2026): booking, pembayaran, notifikasi, komplain, pengumuman, keuangan, laporan, dashboard, integrasi |
 | UAT | Minggu 10 (1 – 7 Des 2026) |
@@ -144,12 +144,13 @@ Durasi di bawah dalam **hari kerja**, dari Tabel 13.
 PIC: BE · 2 hari · Minggu 5 · Risiko: RISK 05 · **Kritis**
 
 - [ ] 1.3.1.1 Buat repositori dan struktur proyek (0,5 hari)
-  - [ ] Repo GitHub + branch `main`/`dev`, aturan PR
-  - [ ] Struktur folder Next.js (`src/app`, `src/lib`, `src/components`, `src/server` atau sejenisnya)
-  - [ ] ESLint, Prettier, `.env.example`
+  - [ ] Repo GitHub + branch `main`/`dev`, aturan PR (repo dan `main` sudah ada; branch `dev` dan aturan PR belum)
+  - [x] Struktur folder Next.js (`src/app`, `src/lib`, `src/components`, `src/server`, `src/features`), lihat `docs/STRUKTUR-FOLDER.md`
+  - [ ] ESLint, Prettier, `.env.example` (ESLint dan `.env.example` sudah ada; Prettier belum dipasang)
 - [ ] 1.3.1.2 Siapkan lingkungan pengembangan dan hosting awal (1 hari)
   - [x] Pasang PostgreSQL + Prisma 6, skema awal semua modul, migrasi `init`
   - [x] Pilih penyimpanan file untuk foto kamar, KTP/KTM, bukti bayar, foto komplain (disk server, `src/server/storage`)
+  - [x] Dockerfile, `docker-compose.yml` (PostgreSQL lokal), CI GitHub Actions (prisma validate, typecheck, lint, test, build)
   - [ ] Deploy preview/staging awal
 - [ ] 1.3.1.3 Verifikasi semua anggota tim bisa mengakses lingkungan kerja (0,5 hari)
 
@@ -159,7 +160,7 @@ PIC: BE · 2 hari · Minggu 5 · Risiko: RISK 05 · **Kritis**
 PIC: BE · 5 hari · Minggu 5–7 · Risiko: RISK 02 · **Kritis**
 Butuh: 1.3.1.3
 
-- [ ] 1.3.2.1 Bangun fitur login dan pengelolaan akun (2 hari)
+- [x] 1.3.2.1 Bangun fitur login dan pengelolaan akun (2 hari)
   - [x] Model `User` + role (Better Auth + plugin admin)
   - [x] Konfigurasi sesi Better Auth + route `/api/auth/*`
   - [x] Halaman login + tombol keluar (rate limit 5x/menit, redirect aman per role)
@@ -169,7 +170,7 @@ Butuh: 1.3.1.3
   - [x] Matriks izin di `src/config/permissions.ts`
   - [x] Middleware cek cookie sesi untuk `/admin/*` dan `/penghuni/*`
   - [x] Layout `/admin` (Pemilik, Penjaga) dan `/penghuni` (Penghuni) cek role di server
-  - [ ] Guard `requirePermission` di setiap Server Action / route handler (dikerjakan per modul)
+  - [ ] Guard `requirePermission` di setiap Server Action / route handler (dikerjakan per modul). Sudah: semua Server Action akun, kamar, penghuni, dan pembayaran memanggil `requirePermission`; `/api/files` cek sesi dan izin untuk `privat/identitas` dan `privat/bukti-bayar`. Modul fase 2 lain menyusul
   - [x] Kerangka admin + menu berbeda per role (`src/config/navigation.ts`)
 - [ ] 1.3.2.3 Verifikasi hak akses Pemilik, Penjaga Kos, Penghuni sesuai [matriks §1](#1-peran-dan-hak-akses) (1 hari)
 
@@ -185,9 +186,9 @@ Butuh: 1.3.1.3
   - [x] Ubah status (`KOSONG`/`TERBOOKING`/`TERISI`): tidak bisa `KOSONG` selama ada penghuni di kamar
   - [x] Cegah bentrok data: ubah status hanya berhasil jika status belum diubah orang lain (cek status lama dalam transaksi)
   - [ ] Tolak `KOSONG` jika masih ada booking `DISETUJUI` (menunggu modul Booking 1.4.1)
-- [ ] 1.3.3.2 Buat antarmuka pengelolaan data kamar (2 hari) [FE]
+- [x] 1.3.3.2 Buat antarmuka pengelolaan data kamar (2 hari) [FE]
   - [x] Halaman daftar kamar publik untuk calon penghuni (`/kamar`, tanpa cache)
-  - [x] Halaman detail kamar (`/kamar/[id]`, admin `/admin/kamar/[id]`)
+  - [x] Halaman detail kamar (`/kamar/[slug]`, admin `/admin/kamar/[slug]`; slug dari nomor kamar, mis. `/kamar/a3`)
   - [x] Form tambah/ubah kamar + kelola foto + hapus kamar (Pemilik)
   - [x] Kontrol ubah status (Pemilik dan Penjaga), filter status di `/admin/kamar`
 - [ ] 1.3.3.3 Verifikasi terhadap AC deliverable 3.2 (1 hari)
@@ -252,17 +253,17 @@ PIC: BE + FE · 5 hari (PERT: 5,33 hari, σ = 1) · Minggu 6–9 · Risiko: RISK
 ### 1.4.2 Modul Pembayaran dan Riwayat Transaksi → Deliverable 3.5
 PIC: BE + FE · 5 hari · Minggu 6–9 · Risiko: RISK 04 · **Float 1 hari** (1.4.2.1)
 
-- [ ] 1.4.2.1 Bangun API pencatatan pembayaran dan status pembayaran (2 hari) [BE]
-  - [ ] Tagihan bulanan per penghuni (periode, nominal = harga kamar, jatuh tempo)
-  - [ ] Penghuni upload bukti pembayaran → status `MENUNGGU_VERIFIKASI`
-  - [ ] Pemilik verifikasi → `LUNAS` (atau tolak dengan alasan)
-  - [ ] Pembayaran yang diverifikasi otomatis tercatat sebagai pemasukan sewa
-  - [ ] Endpoint status pembayaran bulan berjalan (dipakai dashboard)
-  - [ ] Endpoint riwayat transaksi
-- [ ] 1.4.2.2 Buat antarmuka unggah bukti, verifikasi pemilik, riwayat transaksi (2 hari) [FE]
-  - [ ] Halaman tagihan penghuni + form upload bukti
-  - [ ] Antrian verifikasi untuk Pemilik (lihat bukti, setujui/tolak)
-  - [ ] Riwayat transaksi (penghuni: miliknya; pemilik: semua)
+- [x] 1.4.2.1 Bangun API pencatatan pembayaran dan status pembayaran (2 hari) [BE]
+  - [x] Tagihan bulanan per penghuni (periode, nominal = harga kamar, jatuh tempo): diterbitkan Pemilik per periode (bulan lalu/ini/depan), aman diulang; fungsi `terbitkanTagihanPeriode` siap dipakai cron 1.4.3
+  - [x] Penghuni upload bukti pembayaran → status `MENUNGGU_VERIFIKASI` (bukti di storage privat, dibatasi ke tagihan milik sendiri)
+  - [x] Pemilik verifikasi → `LUNAS` (atau tolak dengan alasan → kembali `BELUM_BAYAR`, penghuni bisa kirim ulang)
+  - [x] Pembayaran yang diverifikasi otomatis tercatat sebagai pemasukan sewa (kategori kode `SEWA`, satu transaksi DB)
+  - [x] Status pembayaran per periode (`ambilStatusPeriode`, dipakai dashboard 1.4.8)
+  - [x] Riwayat transaksi (`ambilRiwayatPembayaran`, per halaman)
+- [x] 1.4.2.2 Buat antarmuka unggah bukti, verifikasi pemilik, riwayat transaksi (2 hari) [FE]
+  - [x] Halaman tagihan penghuni + form upload bukti (`/penghuni/tagihan`, kartu tagihan di `/penghuni/beranda`)
+  - [x] Antrian verifikasi untuk Pemilik (lihat bukti, setujui/tolak) di `/admin/pembayaran`
+  - [x] Riwayat transaksi (penghuni: miliknya di `/penghuni/tagihan`; pemilik: semua di `/admin/pembayaran/riwayat`)
 - [ ] 1.4.2.3 Verifikasi terhadap AC deliverable 3.5 (1 hari)
 
 > 1.4.2.1 adalah prasyarat 1.4.3 dan 1.4.8. Terlambat di sini menggeser keduanya.
@@ -417,7 +418,7 @@ Charter tidak menentukan hal-hal ini. Harus diputuskan di 1.2.1 / 1.3.1, dengan 
 
 - [x] Database dan ORM: **PostgreSQL + Prisma 6** (skema di `prisma/schema.prisma`)
 - [x] Library autentikasi / mekanisme sesi: **Better Auth** (email + password, plugin admin untuk role; pendaftaran publik dimatikan)
-- [x] Penyimpanan file: **disk server** di folder `UPLOAD_DIR`, lewat `src/server/storage` (bisa diganti object storage tanpa ubah modul). File `publik/` (foto kamar) bebas dibaca; file `privat/` (KTP, bukti bayar) ditolak `/api/files` sampai aturan izinnya dibuat per modul. Folder wajib ikut backup VPS
+- [x] Penyimpanan file: **disk server** di folder `UPLOAD_DIR`, lewat `src/server/storage` (bisa diganti object storage tanpa ubah modul). File `publik/` (foto kamar) bebas dibaca; file `privat/identitas` (KTP/KTM) hanya dilayani untuk Pemilik; `privat/bukti-bayar` untuk Pemilik dan penghuni pemilik tagihannya; folder privat lain (bukti DP, foto komplain) ditolak `/api/files` sampai aturan izinnya dibuat di modulnya. Folder wajib ikut backup VPS
 - [ ] Kanal pengingat: email (layanan apa) atau link WhatsApp manual
 - [ ] Mekanisme cron untuk pengingat H-3 di hosting yang dipilih
 - [ ] Library export PDF dan Excel
@@ -433,7 +434,7 @@ Belum dijawab charter. Bawa ke BA/PM sebelum implementasi modul terkait.
 2. **[ASUMSI dipakai: Penjaga hanya melihat data penghuni, tanpa foto KTP]** **Hak Penjaga Kos** untuk mengelola data penghuni (selain foto KTP) dan melihat riwayat transaksi. Tidak disebut eksplisit.
 3. **[ASUMSI dipakai: otomatis `TERISI` saat data penghuni dimasukkan ke kamar; otomatis `KOSONG` saat penghuni keluar/pindah]** **Transisi `TERBOOKING` → `TERISI`.** Kapan dan oleh siapa (saat penghuni masuk? otomatis saat data penghuni dibuat?).
 4. **Booking ditolak.** Apa yang terjadi pada DP dan status kamar?
-5. **Nominal DP dan deposit.** Tetap atau per kamar? Apakah DP sama dengan deposit?
+5. **[ASUMSI dipakai di modul pembayaran: bulan pertama ditagih seperti bulan lain, DP tidak mengurangi tagihan]** **Nominal DP dan deposit.** Tetap atau per kamar? Apakah DP sama dengan deposit?
 6. **[ASUMSI dipakai: ikut tanggal masuk; tanggal 29–31 dibulatkan ke 28]** **Tanggal jatuh tempo.** Tanggal tetap tiap bulan atau mengikuti tanggal masuk penghuni?
 7. **Kategori pemasukan/pengeluaran** dan **format laporan keuangan.** Menurut asumsi charter ditetapkan bersama pemilik saat analisis kebutuhan.
 8. **Notifikasi booking ke pemilik.** Cukup in-app, atau juga email?
@@ -450,3 +451,38 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 - Notifikasi berbayar (WhatsApp Business API, SMS gateway)
 - Akuntansi lanjutan (neraca, pajak, laba-rugi formal)
 - Integrasi pihak ketiga yang tidak disebut di kebutuhan
+
+---
+
+## 11. Catatan Perubahan
+
+Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
+
+### 9 Des 2026 (3)
+
+- **URL kamar memakai slug, bukan ID**: `/kamar/a3` dan `/admin/kamar/a3`, bukan `/kamar/cmxf...`.
+  - Kolom baru `kamar.slug` (unik, wajib), dibuat dari nomor kamar oleh `features/kamar/slug.ts`. Huruf besar/kecil, spasi, dan tanda baca tidak membedakan slug, jadi nomor "A 3" ditolak jika sudah ada "A-3".
+  - Migrasi `20261209120000_kamar_slug` mengisi slug kamar yang sudah ada; slug yang bentrok atau kosong diberi akhiran id.
+  - Nomor kamar diubah → slug ikut berubah, admin diarahkan ke alamat baru dengan pemberitahuan bahwa link lama tidak berlaku.
+  - Parameter URL yang bukan bentuk slug langsung 404 tanpa query. `/kamar/A3` diarahkan ke `/kamar/a3`.
+  - Unit test baru: `tests/unit/slug-kamar.test.ts`.
+
+### 9 Des 2026 (2)
+
+- **Desain Opsi A diterapkan ke kode** (DESIGN.md §13): token warna di `globals.css` (skala `neutral` Tailwind diganti nada krem agar halaman lama ikut), font Plus Jakarta Sans + Fraunces, Button/Input/Select/Textarea/Dialog baru, komponen `Chip` dan `PelatKamar`, shell admin dengan nama "Zanjabila Kos", shell penghuni dengan navigasi bawah (Beranda, Tagihan, Profil).
+- **Modul Pembayaran 1.4.2 dibuat** (1.4.2.1 dan 1.4.2.2 selesai, verifikasi 1.4.2.3 belum):
+  - Izin baru di `permissions.ts`: `tagihan.create` (terbitkan, Pemilik) dan `tagihan.read-riwayat` (riwayat + bukti, Pemilik).
+  - Halaman: `/admin/pembayaran`, `/admin/pembayaran/riwayat`, `/penghuni/tagihan`; `/penghuni/beranda` menampilkan kartu tagihan; `/penghuni/profil` masuk shell penghuni + tombol keluar.
+  - `/api/files` melayani `privat/bukti-bayar` untuk Pemilik dan penghuni pemilik tagihannya. Penjaga tidak (asumsi Q2).
+  - Keamanan: semua aksi `requirePermission`, tagihan dibatasi `userId` sesi (IDOR), ubah status bersyarat status lama (cegah dobel kirim dan dobel pemasukan), upload dicek isi file + rate limit, file dihapus jika transaksi gagal.
+  - Asumsi baru: bulan pertama ditagih seperti bulan lain (Q5), tagihan diterbitkan manual oleh Pemilik sampai cron 1.4.3 dibuat.
+- Unit test baru: `tests/unit/pembayaran.test.ts` (periode WIB, validasi, aksi unggah/terima/tolak/terbitkan, IDOR, bentrok) dan aturan akses bukti bayar di `akses-file.test.ts`.
+
+### 9 Des 2026
+
+- Tambah `PRD.md`: kebutuhan produk lengkap dari Project Charter (tujuan, peran dan hak akses, kebutuhan fungsional per modul, aturan bisnis BR-01 s.d. BR-18, NFR, milestone, risiko, pertanyaan terbuka Q1–Q16, catatan ketidakkonsistenan charter).
+- Tambah `DESIGN.md`: arah visual Opsi A dari Figma (token warna dan kontras, tipografi, komponen, daftar layar, aksesibilitas). Belum diterapkan ke kode, lihat checklist §13 di `DESIGN.md`.
+- Status task dicocokkan dengan isi repo:
+  - Dicentang: 1.3.1.1 struktur folder, 1.3.1.2 Dockerfile + docker-compose + CI, induk 1.3.2.1 (semua sub-task sudah selesai), induk 1.3.3.2 (semua sub-task sudah selesai).
+  - Diberi keterangan, tetap belum dicentang: repo GitHub (branch `dev` dan aturan PR belum ada), Prettier (belum dipasang), guard `requirePermission` (fase 1 lengkap, fase 2 menyusul).
+  - §0 dan §8: penyimpanan file tidak lagi tercatat "belum ditentukan"; aturan `/api/files` untuk KTP/KTM diperbarui.

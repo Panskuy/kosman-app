@@ -23,7 +23,7 @@ export function NavMenu({ groups, onNavigate }: Props) {
     <nav aria-label="Menu utama" className="flex flex-col gap-6">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="px-3 text-xs font-medium text-neutral-500">{group.label}</p>
+          <p className="px-3 text-xs font-semibold text-redup">{group.label}</p>
           <ul className="mt-2 flex flex-col gap-0.5">
             {group.items.map((item) => {
               const aktif = isAktif(pathname, item.href);
@@ -34,11 +34,9 @@ export function NavMenu({ groups, onNavigate }: Props) {
                     onClick={onNavigate}
                     aria-current={aktif ? "page" : undefined}
                     className={cn(
-                      "block rounded-md px-3 py-2 text-sm transition-colors",
+                      "flex min-h-11 items-center rounded-md px-3 text-sm transition-colors duration-150",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                      aktif
-                        ? "bg-brand-soft font-medium text-brand"
-                        : "text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900",
+                      aktif ? "bg-segmen font-bold text-brand" : "font-medium text-tinta hover:bg-segmen",
                     )}
                   >
                     {item.label}

@@ -120,7 +120,7 @@ export default async function KamarPage({ searchParams }: Props) {
                       <tr key={k.id}>
                         <td className="px-4 py-3">
                           <Link
-                            href={`/admin/kamar/${k.id}`}
+                            href={`/admin/kamar/${k.slug}`}
                             className="font-medium text-brand underline-offset-2 hover:underline"
                           >
                             Kamar {k.nomor}
@@ -150,7 +150,7 @@ export default async function KamarPage({ searchParams }: Props) {
                 {kamar.map((k) => (
                   <li key={k.id} className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <Link href={`/admin/kamar/${k.id}`} className="font-medium text-brand underline-offset-2 hover:underline">
+                      <Link href={`/admin/kamar/${k.slug}`} className="font-medium text-brand underline-offset-2 hover:underline">
                         Kamar {k.nomor}
                       </Link>
                       <StatusKamarBadge status={k.status} />

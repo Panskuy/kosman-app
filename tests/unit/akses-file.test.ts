@@ -3,10 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Sesi dan database dipalsukan: yang diuji adalah aturan akses di route /api/files.
 const getSession = vi.fn();
 const countPenghuni = vi.fn();
+const countPembayaran = vi.fn();
 const bacaFile = vi.fn();
 
 vi.mock("@/server/auth/session", () => ({ getSession: () => getSession() }));
-vi.mock("@/server/db/prisma", () => ({ prisma: { penghuni: { count: (a: unknown) => countPenghuni(a) } } }));
+vi.mock("@/server/db/prisma", () => ({
+  prisma: {
+    penghuni: { count: (a: unknown) => countPenghuni(a) },
+    pembayaran: { count: (a: unknown) => countPembayaran(a) },
+  },
+}));
 vi.mock("@/server/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/storage")>()),
   bacaFile: (key: string) => bacaFile(key),
@@ -21,6 +27,7 @@ const sesi = (role: string) => ({ user: { id: "u", role } });
 beforeEach(() => {
   bacaFile.mockResolvedValue(Buffer.from("isi"));
   countPenghuni.mockResolvedValue(1);
+  countPembayaran.mockResolvedValue(1);
 });
 
 describe("file publik", () => {
@@ -68,8 +75,47 @@ describe("foto KTP (privat/identitas)", () => {
   });
 });
 
+describe("bukti bayar (privat/bukti-bayar)", () => {
+  const key = `privat/bukti-bayar/${NAMA}.jpg`;
+
+  it("Pemilik bisa membuka bukti yang tercatat", async () => {
+    getSession.mockResolvedValue(sesi("pemilik"));
+    const res = await minta(key);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(countPembayaran).toHaveBeenCalledWith({ where: { buktiPath: key } });
+  });
+
+  it("Penghuni hanya bisa membuka bukti miliknya (query dibatasi userId sesi)", async () => {
+    getSession.mockResolvedValue(sesi("penghuni"));
+    expect((await minta(key)).status).toBe(200);
+    expect(countPembayaran).toHaveBeenCalledWith({
+      where: { buktiPath: key, tagihan: { penghuni: { userId: "u" } } },
+    });
+
+    countPembayaran.mockResolvedValue(0); // bukti milik penghuni lain
+    expect((await minta(key)).status).toBe(404);
+  });
+
+  it.each([
+    ["Penjaga", sesi("penjaga")],
+    ["belum login", null],
+    ["role palsu", sesi("__proto__")],
+  ])("%s tidak bisa membuka (404)", async (_nama, s) => {
+    getSession.mockResolvedValue(s);
+    expect((await minta(key)).status).toBe(404);
+    expect(bacaFile).not.toHaveBeenCalled();
+  });
+
+  it("bukti yang tidak tercatat tidak bisa dibuka, walau Pemilik", async () => {
+    getSession.mockResolvedValue(sesi("pemilik"));
+    countPembayaran.mockResolvedValue(0);
+    expect((await minta(key)).status).toBe(404);
+  });
+});
+
 describe("folder privat lain", () => {
-  it.each(["bukti-bayar", "constructor", "__proto__", "tostring", "hasownproperty"])(
+  it.each(["bukti-dp", "constructor", "__proto__", "tostring", "hasownproperty"])(
     "privat/%s selalu ditolak, walau Pemilik",
     async (folder) => {
       getSession.mockResolvedValue(sesi("pemilik"));

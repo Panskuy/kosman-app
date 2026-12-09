@@ -12,16 +12,22 @@ import { UbahStatusKamar } from "@/features/kamar/components/UbahStatusKamar";
 import { FOTO_KAMAR_MAKS, TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
 import { ubahKamar } from "@/features/kamar/server/kamar-actions";
 import { ambilKamarAdmin, type KamarAdmin } from "@/features/kamar/server/kamar-queries";
+import { slugKamarSah } from "@/features/kamar/slug";
 import { formatRupiah } from "@/lib/format";
 import { requirePermission } from "@/server/auth/session";
 
 type Props = {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ baru?: string }>;
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ baru?: string; alamatBaru?: string }>;
 };
 
+/** Parameter yang bukan bentuk slug tidak perlu sampai ke database. */
+function cariKamar(slug: string) {
+  return slugKamarSah(slug) ? ambilKamarAdmin(slug) : null;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const kamar = await ambilKamarAdmin((await params).id);
+  const kamar = await cariKamar((await params).slug);
   return { title: kamar ? `Kamar ${kamar.nomor}` : "Kamar" };
 }
 
@@ -86,9 +92,9 @@ function DetailBacaSaja({ kamar }: { kamar: KamarAdmin }) {
 
 export default async function DetailKamarPage({ params, searchParams }: Props) {
   const session = await requirePermission({ kamar: ["update-status"] });
-  const [{ id }, { baru }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { baru, alamatBaru }] = await Promise.all([params, searchParams]);
 
-  const kamar = await ambilKamarAdmin(id);
+  const kamar = await cariKamar(slug);
   if (!kamar) notFound();
 
   const bolehUbah = roleHasPermission(session.role, { kamar: ["update"] });
@@ -118,7 +124,7 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
           )}
           <div className="flex flex-wrap gap-2">
             <Link
-              href={`/kamar/${kamar.id}`}
+              href={`/kamar/${kamar.slug}`}
               className="inline-flex h-11 items-center px-2 text-sm text-neutral-600 underline underline-offset-2 hover:text-neutral-900"
             >
               Lihat halaman publik
@@ -131,6 +137,13 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
       {baru === "1" && bolehUbah && (
         <p role="status" className="rounded-md bg-brand-soft px-4 py-3 text-sm text-brand">
           Kamar {kamar.nomor} tersimpan. Tambahkan foto di bawah agar calon penghuni bisa melihat kamarnya.
+        </p>
+      )}
+
+      {alamatBaru === "1" && (
+        <p role="status" className="rounded-md bg-brand-soft px-4 py-3 text-sm text-brand">
+          Perubahan disimpan. Karena nomor kamar berubah, alamat halaman kamar ini sekarang /kamar/{kamar.slug}. Link
+          lama yang sudah dibagikan tidak berlaku lagi.
         </p>
       )}
 

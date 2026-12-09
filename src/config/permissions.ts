@@ -11,7 +11,8 @@ export const statement = {
   kamar: ["create", "update", "delete", "update-status"],
   penghuni: ["create", "read", "update", "delete", "read-identitas"],
   booking: ["read", "approve"],
-  tagihan: ["read-all", "read-own", "pay", "verify"],
+  // create = terbitkan tagihan bulanan; read-riwayat = riwayat pembayaran beserta bukti transfer
+  tagihan: ["create", "read-all", "read-riwayat", "read-own", "pay", "verify"],
   komplain: ["create", "read-all", "update-status"],
   pengumuman: ["create", "read"],
   keuangan: ["create", "read", "update", "delete"],
@@ -26,7 +27,7 @@ export const pemilik = ac.newRole({
   kamar: ["create", "update", "delete", "update-status"],
   penghuni: ["create", "read", "update", "delete", "read-identitas"],
   booking: ["read", "approve"],
-  tagihan: ["read-all", "verify"],
+  tagihan: ["create", "read-all", "read-riwayat", "verify"],
   komplain: ["read-all", "update-status"],
   pengumuman: ["create", "read"],
   keuangan: ["create", "read", "update", "delete"],
@@ -37,6 +38,7 @@ export const pemilik = ac.newRole({
 export const penjaga = ac.newRole({
   kamar: ["update-status"],
   penghuni: ["read"], // tanpa read-identitas: foto KTP/KTM tidak terlihat
+  // ASUMSI (TASKS.md §9 Q2): Penjaga melihat status bayar, tanpa riwayat dan bukti transfer.
   tagihan: ["read-all"],
   komplain: ["read-all", "update-status"],
   pengumuman: ["create", "read"],

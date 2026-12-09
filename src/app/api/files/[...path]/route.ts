@@ -12,7 +12,7 @@ const TIDAK_ADA = () => new Response("Not Found", { status: 404 });
 /**
  * Aturan akses file privat, per folder. Folder yang tidak terdaftar selalu ditolak.
  * Selain cek izin role, key wajib tercatat di database agar file yatim tidak bisa dibuka.
- * TODO(BE, 1.4.1 / 1.4.2): folder bukti-dp dan bukti-bayar.
+ * TODO(BE, 1.4.1): folder bukti-dp.
  */
 // Map, bukan object literal: folder bernama "constructor" dsb. tidak boleh ketemu properti bawaan Object.
 const ATURAN_PRIVAT = new Map<string, (key: string) => Promise<boolean>>([
@@ -23,6 +23,23 @@ const ATURAN_PRIVAT = new Map<string, (key: string) => Promise<boolean>>([
       if (!session || !roleHasPermission(session.user.role, { penghuni: ["read-identitas"] })) return false;
       const ada = await prisma.penghuni.count({ where: { fotoIdentitasPath: key } });
       return ada > 0;
+    },
+  ],
+  [
+    // Bukti transfer: Pemilik (verifikasi & riwayat) atau penghuni pemilik tagihannya. Penjaga tidak.
+    "bukti-bayar",
+    async (key) => {
+      const session = await getSession();
+      if (!session) return false;
+      const role = session.user.role;
+      if (roleHasPermission(role, { tagihan: ["read-riwayat"] })) {
+        return (await prisma.pembayaran.count({ where: { buktiPath: key } })) > 0;
+      }
+      if (roleHasPermission(role, { tagihan: ["read-own"] })) {
+        const milikSendiri = { buktiPath: key, tagihan: { penghuni: { userId: session.user.id } } };
+        return (await prisma.pembayaran.count({ where: milikSendiri })) > 0;
+      }
+      return false;
     },
   ],
 ]);

@@ -21,7 +21,7 @@ export async function ambilDaftarPenghuni(filter: FilterPenghuni = "aktif") {
       tanggalKeluar: true,
       hariJatuhTempo: true,
       user: { select: { name: true, banned: true } },
-      kamar: { select: { id: true, nomor: true } },
+      kamar: { select: { id: true, nomor: true, slug: true } },
     },
     orderBy: filter === "aktif" ? [{ kamar: { nomor: "asc" } }] : [{ tanggalKeluar: "desc" }],
     take: BATAS_DAFTAR,
@@ -61,7 +61,7 @@ export async function ambilPenghuni(id: string) {
       tanggalKeluar: true,
       hariJatuhTempo: true,
       user: { select: { id: true, name: true, email: true, banned: true } },
-      kamar: { select: { id: true, nomor: true } },
+      kamar: { select: { id: true, nomor: true, slug: true } },
       _count: { select: { tagihan: true } },
     },
   });
