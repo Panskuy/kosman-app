@@ -65,7 +65,8 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 
 export function isRole(value: unknown): value is Role {
-  return typeof value === "string" && value in roles;
+  // hasOwn, bukan `in`: "constructor"/"__proto__" ikut terhitung oleh `in` karena warisan Object.
+  return typeof value === "string" && Object.hasOwn(roles, value);
 }
 
 /** Cek izin tanpa memanggil server, mis. untuk menyembunyikan tombol di UI. */
