@@ -321,9 +321,9 @@ Untuk WBS 1.6 (deployment). Dicek BE sebelum rilis.
 <tipe>(<scope>): <ringkasan>
 
 <isi: kenapa perubahan ini dibuat, opsional>
-
-Refs: WBS <kode>
 ```
+
+Tidak perlu footer referensi WBS.
 
 **Tipe:**
 
@@ -354,14 +354,10 @@ feat(booking): ubah status kamar jadi terbooking saat booking disetujui
 
 Update status memakai syarat status KOSONG di dalam transaksi
 supaya dua booking tidak bisa disetujui untuk kamar yang sama.
-
-Refs: WBS 1.4.1
 ```
 
 ```
 fix(pembayaran): cegah penghuni melihat tagihan milik penghuni lain
-
-Refs: WBS 1.4.2
 ```
 
 ```

@@ -10,7 +10,7 @@ Baca sebelum menulis kode:
 ## Git
 
 - **Jangan menjalankan `git commit`, `git push`, atau perintah git yang mengubah riwayat.** User yang melakukan commit.
-- Setiap selesai satu perubahan logis, berikan pesan commit siap salin sesuai format ATURAN-KODE §10.2 (Conventional Commits, ringkasan bahasa Indonesia, `Refs: WBS x.x.x`). Jika perubahan sebaiknya dipecah jadi beberapa commit, berikan pesan per commit beserta file yang masuk ke masing-masing.
+- Setiap selesai satu perubahan logis, berikan pesan commit siap salin sesuai format ATURAN-KODE §10.2 (Conventional Commits, ringkasan bahasa Indonesia, tanpa footer `Refs: WBS`). Jika perubahan sebaiknya dipecah jadi beberapa commit, berikan pesan per commit beserta file yang masuk ke masing-masing.
 
 ## Aturan yang paling sering terlewat
 
