@@ -26,6 +26,7 @@ export const auth = betterAuth({
   rateLimit: {
     customRules: {
       "/sign-in/email": { window: 60, max: 5 }, // 5 percobaan per menit per IP
+      "/change-password": { window: 60, max: 5 }, // juga memeriksa password lama
     },
   },
 

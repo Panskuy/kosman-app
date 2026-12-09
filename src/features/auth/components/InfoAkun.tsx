@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ROLE_LABEL, type Role } from "@/config/permissions";
 
 import { LogoutButton } from "./LogoutButton";
@@ -17,7 +19,12 @@ export function InfoAkun({ user, role }: Props) {
           {ROLE_LABEL[role]} · {user.email}
         </p>
       </div>
-      <LogoutButton />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Link href="/admin/akun" className="text-sm text-neutral-700 underline underline-offset-2 hover:text-neutral-900">
+          Ganti password
+        </Link>
+        <LogoutButton />
+      </div>
     </div>
   );
 }
