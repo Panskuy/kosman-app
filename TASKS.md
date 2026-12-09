@@ -162,7 +162,7 @@ Butuh: 1.3.1.3
 - [ ] 1.3.2.1 Bangun fitur login dan pengelolaan akun (2 hari)
   - [x] Model `User` + role (Better Auth + plugin admin)
   - [x] Konfigurasi sesi Better Auth + route `/api/auth/*`
-  - [ ] Halaman login / logout
+  - [x] Halaman login + tombol keluar (rate limit 5x/menit, redirect aman per role)
   - [ ] Pemilik bisa membuat akun Penjaga Kos dan Penghuni (`authClient.admin.createUser`)
   - [ ] Ganti password
 - [ ] 1.3.2.2 Terapkan pembatasan hak akses untuk tiga jenis akun (2 hari)
@@ -170,7 +170,7 @@ Butuh: 1.3.1.3
   - [x] Middleware cek cookie sesi untuk `/admin/*` dan `/penghuni/*`
   - [x] Layout `/admin` (Pemilik, Penjaga) dan `/penghuni` (Penghuni) cek role di server
   - [ ] Guard `requirePermission` di setiap Server Action / route handler (dikerjakan per modul)
-  - [ ] Menu berbeda per role
+  - [x] Kerangka admin + menu berbeda per role (`src/config/navigation.ts`)
 - [ ] 1.3.2.3 Verifikasi hak akses Pemilik, Penjaga Kos, Penghuni sesuai [matriks §1](#1-peran-dan-hak-akses) (1 hari)
 
 ✅ AC: Tersedia akun Pemilik (akses penuh termasuk laporan keuangan), akun Penjaga Kos (kelola komplain fasilitas, perbarui status kamar, lihat dashboard kamar tanpa foto KTP), dan akun Penghuni (unggah bukti pembayaran dan buat komplain), dengan hak akses berbeda.

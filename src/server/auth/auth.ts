@@ -20,6 +20,15 @@ export const auth = betterAuth({
     minPasswordLength: 8,
   },
 
+  // Rate limit hanya berlaku untuk request HTTP ke /api/auth/*, bukan untuk
+  // pemanggilan auth.api.* dari server. Karena itu login WAJIB lewat authClient.
+  // Aktif otomatis di production; storage memori cukup untuk satu server.
+  rateLimit: {
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 }, // 5 percobaan per menit per IP
+    },
+  },
+
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 hari
     updateAge: 60 * 60 * 24, // perpanjang sesi tiap 1 hari aktif

@@ -58,6 +58,12 @@ export type Permission = {
   [K in keyof typeof statement]?: (typeof statement)[K][number][];
 };
 
+export const ROLE_LABEL: Record<Role, string> = {
+  pemilik: "Pemilik",
+  penjaga: "Penjaga Kos",
+  penghuni: "Penghuni",
+};
+
 export function isRole(value: unknown): value is Role {
   return typeof value === "string" && value in roles;
 }
@@ -74,3 +80,34 @@ export const HOME_BY_ROLE: Record<Role, string> = {
   penjaga: "/admin/dashboard",
   penghuni: "/penghuni/beranda",
 };
+
+/** Area URL yang boleh dibuka tiap role. */
+const AREA_BY_ROLE: Record<Role, string> = {
+  pemilik: "/admin",
+  penjaga: "/admin",
+  penghuni: "/penghuni",
+};
+
+/**
+ * Tujuan redirect setelah login. Parameter `next` (dari URL) hanya dipakai jika
+ * berupa path internal di area role tersebut; selain itu kembali ke halaman awal.
+ * Mencegah open redirect (?next=https://situs-jahat) dan redirect ke area role lain.
+ */
+export function tujuanSetelahLogin(role: unknown, next?: string | null): string {
+  if (!isRole(role)) return "/login";
+  const home = HOME_BY_ROLE[role];
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return home;
+
+  const base = "http://kosman.local";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return home;
+  }
+  if (url.origin !== base) return home;
+
+  const area = AREA_BY_ROLE[role];
+  const masukArea = url.pathname === area || url.pathname.startsWith(`${area}/`);
+  return masukArea ? `${url.pathname}${url.search}` : home;
+}

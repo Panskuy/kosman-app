@@ -20,6 +20,7 @@ Baca sebelum menulis kode:
 - Query memakai `select`. `fotoIdentitasPath` hanya untuk role dengan izin `penghuni: ["read-identitas"]`.
 - File di `features/*/server/` diawali `import "server-only";`.
 - Uang `Int` rupiah. Perubahan multi-tabel dalam `prisma.$transaction`.
+- Login dan aksi auth sensitif lewat `authClient` (HTTP, kena rate limit), bukan `auth.api.*` dari Server Action.
 - Jangan membaca, menampilkan, atau mengirim isi `.env` dan secret lain.
 - Skema berubah → `npm run db:migrate -- --name ...`. Migrasi yang sudah ada tidak diedit.
 - Fitur di luar scope charter (TASKS.md §10) tidak dikerjakan. Aturan bisnis yang belum jelas (TASKS.md §9) ditanyakan, tidak dikarang.

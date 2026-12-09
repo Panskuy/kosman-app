@@ -103,7 +103,7 @@ Berlaku juga untuk komplain umum: hanya Pemilik, Penjaga, dan pelapor (`pelaporI
 
 - Dilarang: `dangerouslySetInnerHTML`, `eval`, `new Function`, `$queryRawUnsafe`, `$executeRawUnsafe`.
 - Redirect setelah login hanya ke path internal (diawali `/`, bukan `//` atau `http`), untuk mencegah open redirect lewat `?next=`.
-- Rate limit Better Auth jangan dimatikan.
+- Rate limit Better Auth jangan dimatikan. Rate limit hanya berlaku untuk request HTTP ke `/api/auth/*`, jadi **login, ganti password, dan aksi sensitif lain wajib lewat `authClient`**, bukan `auth.api.*` dari Server Action.
 - Saat pengembangan, jangan menonaktifkan pengecekan keamanan "sementara". Itu sering lupa dikembalikan.
 
 ---
@@ -295,6 +295,7 @@ Untuk WBS 1.6 (deployment). Dicek BE sebelum rilis.
 - [ ] `fail2ban` aktif untuk SSH.
 - [ ] Aplikasi berjalan sebagai user biasa, bukan `root`.
 - [ ] HTTPS wajib (reverse proxy + sertifikat Let's Encrypt). HTTP dialihkan ke HTTPS.
+- [ ] Port aplikasi Node (3000) hanya bisa diakses dari reverse proxy, bukan dari internet. Reverse proxy mengisi `X-Forwarded-For` dengan IP asli. Rate limit login memakai IP ini, jadi kalau port 3000 terbuka, penyerang bisa memalsukan IP dan melewati rate limit.
 - [ ] Header keamanan dipasang: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Content-Security-Policy`.
 - [ ] User database aplikasi bukan superuser dan hanya punya akses ke database `kosman` (saat ini `kosman_app`, sudah sesuai).
 - [ ] File `.env` produksi `chmod 600`, tidak ada di folder yang bisa diakses web.

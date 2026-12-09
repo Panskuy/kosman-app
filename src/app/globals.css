@@ -1,1 +1,25 @@
 @import "tailwindcss";
+
+/*
+ * Token desain sementara, sampai mockup UI/UX (WBS 1.2.4) final.
+ * Ganti nilai di sini saja; komponen memakai nama token, bukan kode warna.
+ *
+ * brand: cokelat jahe, merujuk nama "Zanjabila" (zanjabil = jahe).
+ * Teks putih di atas brand: rasio kontras 7,1:1 (lolos WCAG AA dan AAA).
+ */
+@theme {
+  --color-brand: #8a4513;
+  --color-brand-hover: #723810;
+  --color-brand-soft: #f6ede6;
+
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-neutral-50 text-neutral-900;
+}
