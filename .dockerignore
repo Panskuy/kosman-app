@@ -1,0 +1,16 @@
+# Jangan ikut ke image: secret, data upload, hasil build lokal, dokumen proyek
+.env*
+!.env.example
+storage
+node_modules
+.next
+coverage
+.git
+.github
+*.docx
+*.xlsx
+*.pdf
+*.tsbuildinfo
+npm-debug.log*
+Dockerfile
+.dockerignore
