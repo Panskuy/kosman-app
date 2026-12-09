@@ -101,7 +101,7 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
   const bolehHapus = roleHasPermission(session.role, { kamar: ["delete"] });
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div>
         <Link href="/admin/kamar" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Kamar

@@ -12,7 +12,7 @@ export default async function AdminPengumumanPage() {
   const pengumuman = await ambilPengumuman();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-[30px] leading-9">Pengumuman</h1>
         <p className="mt-1 text-sm text-redup">
@@ -20,7 +20,7 @@ export default async function AdminPengumumanPage() {
         </p>
       </div>
 
-      <section aria-labelledby="tulis-judul" className="flex flex-col gap-3">
+      <section aria-labelledby="tulis-judul" className="flex max-w-3xl flex-col gap-3">
         <h2 id="tulis-judul" className="font-display text-xl">
           Tulis pengumuman
         </h2>

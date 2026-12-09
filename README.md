@@ -1,41 +1,103 @@
 # KOSMAN
 
-Sistem Manajemen Kos-Kosan untuk Zanjabila Kos.
+Sistem manajemen kos berbasis web untuk Zanjabila Kos. Menggantikan pencatatan manual untuk data kamar, penghuni, tagihan bulanan, komplain, pengumuman, dan keuangan, dengan laporan bulanan yang bisa diunduh.
 
-Stack: Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Prisma 6, Better Auth.
+Proyek Kelompok 3, Manajemen Proyek, Teknik Informatika UNESA 2026.
 
-- Daftar pekerjaan: [TASKS.md](TASKS.md)
-- **Aturan kode, keamanan, dan commit (wajib dibaca):** [docs/ATURAN-KODE.md](docs/ATURAN-KODE.md)
-- Struktur folder: [docs/STRUKTUR-FOLDER.md](docs/STRUKTUR-FOLDER.md)
+## Dokumen
+
+| Dokumen | Isi |
+|---|---|
+| [PRD.md](PRD.md) | Kebutuhan produk, diturunkan dari Project Charter |
+| [TASKS.md](TASKS.md) | Daftar task (WBS), acceptance criteria, pertanyaan terbuka, catatan perubahan |
+| [docs/ATURAN-KODE.md](docs/ATURAN-KODE.md) | **Wajib dibaca sebelum menulis kode:** keamanan, data pribadi, Prisma, pola Server Action, format commit |
+| [docs/STRUKTUR-FOLDER.md](docs/STRUKTUR-FOLDER.md) | Letak file dan arah import antar modul |
+| [DESIGN.md](DESIGN.md) | Arah visual: warna, tipografi, komponen |
+
+## Pengguna
+
+Ada tiga peran. Akun dibuat oleh Pemilik dari dalam aplikasi; tidak ada pendaftaran mandiri.
+
+| Peran | Masuk ke | Bisa |
+|---|---|---|
+| Pemilik | `/admin` | Semua: kamar, penghuni (termasuk foto KTP), verifikasi pembayaran, keuangan, laporan, akun pengguna |
+| Penjaga Kos | `/admin` | Ubah status kamar, lihat penghuni dan tagihan, tangani komplain, tulis pengumuman |
+| Penghuni | `/penghuni` | Lihat dan bayar tagihan (unggah bukti transfer), buat komplain, baca pengumuman |
+
+Pengunjung tanpa akun bisa melihat katalog kamar di `/kamar`. Matriks izin lengkap ada di [src/config/permissions.ts](src/config/permissions.ts) dan TASKS.md §1.
+
+## Modul
+
+| Modul | Halaman | Status |
+|---|---|---|
+| Login dan akun pengguna | `/login`, `/admin/pengguna`, `/admin/akun` | Dibuat |
+| Data kamar dan katalog publik | `/admin/kamar`, `/kamar` | Dibuat |
+| Data penghuni | `/admin/penghuni` | Dibuat |
+| Tagihan dan pembayaran | `/admin/pembayaran`, `/penghuni/tagihan` | Dibuat |
+| Komplain | `/admin/komplain`, `/penghuni/komplain` | Dibuat |
+| Pengumuman | `/admin/pengumuman`, `/penghuni/pengumuman` | Dibuat |
+| Pemasukan dan pengeluaran | `/admin/keuangan` | Dibuat |
+| Laporan bulanan (PDF dan Excel) | `/admin/laporan` | Dibuat |
+| Dashboard kamar | `/admin/dashboard` | Dibuat |
+| Booking dan persetujuan | | Belum, menunggu keputusan aturan bisnis |
+| Notifikasi dan pengingat tagihan | | Belum, menunggu pilihan kanal |
+
+"Dibuat" berarti kode sudah ada; verifikasi terhadap acceptance criteria dicatat per task di [TASKS.md](TASKS.md).
+
+## Teknologi
+
+- **Aplikasi:** Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4
+- **Data:** PostgreSQL 16, Prisma 6
+- **Login:** Better Auth (email dan password, dengan batas percobaan)
+- **Validasi:** zod
+- **Ekspor laporan:** pdfkit dan exceljs
+- **Test:** Vitest (unit test tanpa database)
+
+File unggahan (foto kamar, KTP, bukti transfer, foto komplain) disimpan di disk, bukan di database. Yang privat hanya bisa dibuka lewat `/api/files/...` setelah izinnya dicek.
 
 ## Menjalankan di Lokal
 
-Butuh: Node.js 22+, dan Docker Desktop (atau PostgreSQL yang sudah terpasang).
+Butuh Node.js 22 atau lebih baru, dan Docker Desktop (atau PostgreSQL yang sudah terpasang).
 
 ```bash
 # 1. Install dependency (otomatis menjalankan prisma generate)
 npm install
 
-# 2. Siapkan env, lalu isi BETTER_AUTH_SECRET dengan string acak
-#    (buat dengan: openssl rand -base64 32)
+# 2. Siapkan env, lalu isi nilainya (lihat tabel di bawah)
 cp .env.example .env
 
-# 3. Jalankan PostgreSQL
+# 3. Jalankan PostgreSQL di Docker (port 5432)
 npm run db:up
 
 # 4. Buat tabel dari migrasi
 npm run db:migrate
 
-# 5. Buat akun Pemilik pertama + kategori keuangan default
+# 5. Buat akun Pemilik pertama dan kategori keuangan contoh
 npm run db:seed
 
-# 6. Jalankan aplikasi
+# 6. Jalankan aplikasi di http://localhost:3000
 npm run dev
 ```
 
-Login Pemilik memakai `SEED_PEMILIK_EMAIL` dan `SEED_PEMILIK_PASSWORD` di `.env`.
+Masuk sebagai Pemilik memakai `SEED_PEMILIK_EMAIL` dan `SEED_PEMILIK_PASSWORD` dari `.env`. Akun Penjaga Kos dan Penghuni lalu dibuat dari menu Akun Pengguna dan Penghuni.
 
-Tidak ada halaman daftar akun. Akun Penjaga Kos dan Penghuni dibuat oleh Pemilik dari dalam aplikasi.
+Pembukaan halaman pertama kali di mode dev terasa lambat karena halaman dikompilasi saat diminta. Pembukaan berikutnya cepat.
+
+### Variabel lingkungan
+
+Penjelasan tiap nilai ada di [.env.example](.env.example). File `.env` berisi rahasia: jangan di-commit dan jangan dibagikan.
+
+| Variabel | Fungsi |
+|---|---|
+| `DATABASE_URL` | Koneksi PostgreSQL. Nilai contoh cocok dengan `docker-compose.yml` |
+| `BETTER_AUTH_SECRET` | Kunci sesi login, string acak minimal 32 karakter (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | Alamat aplikasi, mis. `http://localhost:3000` |
+| `UPLOAD_DIR` | Folder file unggahan. Di produksi pakai path absolut di luar folder aplikasi |
+| `SEED_PEMILIK_NAME`, `SEED_PEMILIK_EMAIL`, `SEED_PEMILIK_PASSWORD` | Akun Pemilik pertama yang dibuat `npm run db:seed` |
+
+### Data uji
+
+Pakai data karangan saja. Data penghuni asli (nama, nomor HP, foto KTP) tidak boleh masuk ke repo, ke database lokal, atau ke tangkapan layar yang dibagikan.
 
 ## Script
 
@@ -43,24 +105,47 @@ Tidak ada halaman daftar akun. Akun Penjaga Kos dan Penghuni dibuat oleh Pemilik
 |---|---|
 | `npm run dev` | Server development |
 | `npm run build` | Build produksi |
+| `npm start` | Jalankan hasil build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Cek tipe TypeScript |
 | `npm test` | Unit test (Vitest), tanpa database |
 | `npm run test:watch` | Unit test, jalan ulang otomatis saat file berubah |
 | `npm run db:up` | Jalankan PostgreSQL di Docker |
-| `npm run db:migrate` | Buat/jalankan migrasi setelah mengubah `prisma/schema.prisma` |
+| `npm run db:migrate` | Buat atau jalankan migrasi setelah mengubah `prisma/schema.prisma` |
 | `npm run db:deploy` | Jalankan migrasi di server produksi |
 | `npm run db:seed` | Isi data awal |
 | `npm run db:studio` | Lihat isi database di browser |
-| `npm run db:reset` | Hapus semua data dan jalankan ulang migrasi + seed |
+| `npm run db:reset` | Hapus semua data, jalankan ulang migrasi dan seed |
+
+Sebelum commit, jalankan `npm run typecheck`, `npm run lint`, dan `npm test`. Checklist lengkapnya ada di ATURAN-KODE §12.
+
+## Struktur Singkat
+
+```
+src/
+  app/          halaman dan route (grup: (public), (auth), (admin), (penghuni))
+  features/     satu folder per modul: components/, schemas/, server/
+  components/   komponen bersama (ui/, layout/, shared/)
+  config/       izin per peran, menu navigasi
+  server/       auth, database, penyimpanan file, rate limit, log
+  lib/          helper umum (format rupiah, tanggal)
+prisma/         schema.prisma, migrasi, seed
+tests/unit/     unit test per modul
+```
+
+Kode yang mengakses database ada di `features/*/server/` dan hanya dipanggil dari server. Modul lain membaca data lewat file `server/` milik modul asalnya. Rinciannya ada di [docs/STRUKTUR-FOLDER.md](docs/STRUKTUR-FOLDER.md).
 
 ## Mengubah Skema Database
 
 1. Ubah `prisma/schema.prisma`
 2. `npm run db:migrate -- --name deskripsi-singkat` (contoh: `--name tambah-kolom-catatan-kamar`)
-3. Commit file `schema.prisma` **dan** folder migrasi baru di `prisma/migrations/`
+3. Commit `schema.prisma` **dan** folder migrasi baru di `prisma/migrations/`
 
-Jangan mengedit file migrasi yang sudah di-commit.
+Jangan mengedit file migrasi yang sudah di-commit; buat migrasi baru.
+
+## Commit
+
+Format Conventional Commits dengan ringkasan berbahasa Indonesia, mis. `feat(laporan): tambah unduh laporan PDF`. Aturan lengkap ada di ATURAN-KODE §10.
 
 ## Produksi (Docker)
 
@@ -73,10 +158,11 @@ docker run -d --name kosman --restart unless-stopped --env-file .env \
   -p 127.0.0.1:3000:3000 -v kosman-storage:/data/storage kosman
 ```
 
-- Port hanya dibuka ke `127.0.0.1`; reverse proxy (Caddy/Nginx + HTTPS) yang meneruskan dari internet.
-- Volume `kosman-storage` berisi foto kamar dan KTP: **wajib ikut backup**.
+- Port hanya dibuka ke `127.0.0.1`; reverse proxy (Caddy atau Nginx dengan HTTPS) yang meneruskan dari internet.
+- Yang wajib di-backup: database PostgreSQL dan volume `kosman-storage` (foto kamar, KTP, bukti transfer, foto komplain).
 - `GET /api/health` mengembalikan 200 jika aplikasi dan database siap, 503 jika database tidak terhubung. Dipakai `HEALTHCHECK` Docker dan bisa dipakai uptime monitor.
 - Log aplikasi berupa JSON satu baris: `docker logs kosman`.
+- Pengamanan VPS ada di ATURAN-KODE §9.
 
 ## CI
 

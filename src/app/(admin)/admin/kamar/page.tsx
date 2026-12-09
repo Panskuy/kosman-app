@@ -39,7 +39,7 @@ export default async function KamarPage({ searchParams }: Props) {
   ];
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Kamar</h1>

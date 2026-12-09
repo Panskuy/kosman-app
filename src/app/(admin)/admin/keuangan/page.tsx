@@ -45,7 +45,7 @@ export default async function KeuanganPage({ searchParams }: Props) {
   const sesudah = geserPeriode(periode, 1);
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Pemasukan & Pengeluaran</h1>

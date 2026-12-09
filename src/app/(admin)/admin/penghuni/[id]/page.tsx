@@ -82,7 +82,7 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
   const kamarTersedia = bolehUbah && aktif ? await ambilKamarTersedia() : [];
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div>
         <Link href="/admin/penghuni" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Penghuni

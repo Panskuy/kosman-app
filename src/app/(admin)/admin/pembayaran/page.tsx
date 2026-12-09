@@ -64,7 +64,7 @@ export default async function PembayaranPage({ searchParams }: Props) {
   const hitung = (s: string) => status.tagihan.filter((t) => t.status === s).length;
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Pembayaran</h1>

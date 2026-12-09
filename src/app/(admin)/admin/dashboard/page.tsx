@@ -57,7 +57,7 @@ export default async function AdminDashboardPage() {
   const { ringkas } = rekap;
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-[30px] leading-9">Dashboard Kamar</h1>
         <p className="mt-1 text-sm text-redup">

@@ -459,6 +459,10 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
 
+### 9 Des 2026 (10)
+
+- **Halaman panel pengelola dilebarkan penuh**: batas lebar dihapus di halaman daftar dan detail (dashboard, kamar, penghuni, pembayaran, komplain, pengumuman, keuangan, laporan, akun pengguna) dan di tampilan memuat. Halaman yang isinya hanya form (tambah atau ubah kamar, penghuni, transaksi, akun, ganti password) dan form tulis pengumuman tetap sempit agar kolom isian mudah dibaca.
+
 ### 9 Des 2026 (9)
 
 - **Laporan keuangan 1.4.7 dibuat** (1.4.7.1 dan 1.4.7.2 selesai, verifikasi 1.4.7.3 belum) di `/admin/laporan` (menu Laporan Bulanan aktif, hanya Pemilik):

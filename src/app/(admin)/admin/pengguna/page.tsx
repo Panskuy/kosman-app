@@ -14,7 +14,7 @@ export default async function PenggunaPage() {
   const hanyaPemilik = users.every((u) => u.id === session.user.id);
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Akun Pengguna</h1>

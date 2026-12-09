@@ -69,7 +69,7 @@ export default async function LaporanPage({ searchParams }: Props) {
   );
 
   return (
-    <div className="flex max-w-4xl flex-col gap-10">
+    <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Laporan Bulanan</h1>

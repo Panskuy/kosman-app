@@ -49,7 +49,7 @@ export default async function RiwayatPembayaranPage({ searchParams }: Props) {
   const { data, total, jumlahHalaman } = await ambilRiwayatPembayaran(halaman);
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div>
         <Link href="/admin/pembayaran" className={`${tautan} text-sm`}>
           Kembali ke Pembayaran
