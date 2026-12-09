@@ -1,0 +1,252 @@
+"use server";
+
+import "server-only";
+
+import { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { requirePermission } from "@/server/auth/session";
+import { prisma } from "@/server/db/prisma";
+import { transaksi } from "@/server/db/transaksi";
+import { log } from "@/server/log";
+import { cobaAmbilJatah, PESAN_TERLALU_SERING } from "@/server/rate-limit";
+import { hapusFile, simpanFile, validasiUpload } from "@/server/storage";
+import type { ActionResult } from "@/types/action-result";
+
+import {
+  FOTO_KAMAR_MAKS,
+  kamarIdSchema,
+  kamarSchema,
+  STATUS_KAMAR_LABEL,
+  ubahStatusSchema,
+} from "../schemas/kamar-schema";
+
+const FORMAT_FOTO = ["jpg", "png", "webp"] as const;
+
+function segarkan(kamarId?: string) {
+  revalidatePath("/admin/kamar");
+  revalidatePath("/kamar");
+  if (kamarId) {
+    revalidatePath(`/admin/kamar/${kamarId}`);
+    revalidatePath(`/kamar/${kamarId}`);
+  }
+}
+
+function nomorSudahDipakai(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+function bacaFormKamar(formData: FormData) {
+  return kamarSchema.safeParse({
+    nomor: formData.get("nomor"),
+    tipe: formData.get("tipe"),
+    harga: formData.get("harga"),
+    fasilitas: formData.get("fasilitas") ?? "",
+    deskripsi: formData.get("deskripsi") ?? "",
+  });
+}
+
+const GAGAL_VALIDASI = "Periksa kembali isian form.";
+const NOMOR_DIPAKAI = "Nomor kamar sudah dipakai kamar lain";
+
+// ---------------------------------------------------------------------------
+
+export async function buatKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePermission({ kamar: ["create"] });
+
+  const parsed = bacaFormKamar(formData);
+  if (!parsed.success) {
+    return { ok: false, error: GAGAL_VALIDASI, fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  let id: string;
+  try {
+    const kamar = await prisma.kamar.create({ data: parsed.data, select: { id: true } });
+    id = kamar.id;
+  } catch (error) {
+    if (nomorSudahDipakai(error)) {
+      return { ok: false, error: NOMOR_DIPAKAI + ".", fieldErrors: { nomor: [NOMOR_DIPAKAI] } };
+    }
+    log.error("buatKamar gagal", error);
+    return { ok: false, error: "Gagal menyimpan kamar. Coba lagi." };
+  }
+
+  segarkan(id);
+  // Lanjut ke halaman detail agar foto bisa langsung ditambahkan.
+  redirect(`/admin/kamar/${id}?baru=1`);
+}
+
+export async function ubahKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePermission({ kamar: ["update"] });
+
+  const kamarId = kamarIdSchema.safeParse(formData.get("kamarId"));
+  if (!kamarId.success) return { ok: false, error: "Permintaan tidak valid." };
+
+  const parsed = bacaFormKamar(formData);
+  if (!parsed.success) {
+    return { ok: false, error: GAGAL_VALIDASI, fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  try {
+    const hasil = await prisma.kamar.updateMany({ where: { id: kamarId.data }, data: parsed.data });
+    if (hasil.count === 0) return { ok: false, error: "Kamar tidak ditemukan." };
+  } catch (error) {
+    if (nomorSudahDipakai(error)) {
+      return { ok: false, error: NOMOR_DIPAKAI + ".", fieldErrors: { nomor: [NOMOR_DIPAKAI] } };
+    }
+    log.error("ubahKamar gagal", error, { kamarId: kamarId.data });
+    return { ok: false, error: "Gagal menyimpan perubahan. Coba lagi." };
+  }
+
+  segarkan(kamarId.data);
+  return { ok: true, data: undefined, message: "Perubahan disimpan." };
+}
+
+export async function ubahStatusKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePermission({ kamar: ["update-status"] });
+
+  const parsed = ubahStatusSchema.safeParse({
+    kamarId: formData.get("kamarId"),
+    statusLama: formData.get("statusLama"),
+    statusBaru: formData.get("statusBaru"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Pilih status baru.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+  const { kamarId, statusLama, statusBaru } = parsed.data;
+  if (statusLama === statusBaru) return { ok: false, error: "Status yang dipilih sama dengan status sekarang." };
+
+  const hasil = await transaksi(async (tx) => {
+    if (statusBaru === "KOSONG") {
+      // Data penghuni masih menempel di kamar ini: kamar tidak boleh ditandai kosong,
+      // nanti bisa dibooking orang lain. Penghuni dikeluarkan dulu lewat modul Penghuni.
+      const penghuni = await tx.penghuni.findUnique({ where: { kamarId }, select: { id: true } });
+      if (penghuni) return "ada-penghuni" as const;
+    }
+    // TODO(WBS 1.4.1): tolak KOSONG jika masih ada booking DISETUJUI yang belum jadi penghuni.
+
+    // Syarat statusLama mencegah dua orang mengubah status bersamaan tanpa saling tahu.
+    const { count } = await tx.kamar.updateMany({
+      where: { id: kamarId, status: statusLama },
+      data: { status: statusBaru },
+    });
+    return count === 1 ? ("ok" as const) : ("berubah" as const);
+  });
+
+  if (hasil === "ada-penghuni") {
+    return {
+      ok: false,
+      error: "Kamar ini masih tercatat punya penghuni. Keluarkan penghuninya dulu di menu Penghuni.",
+    };
+  }
+  if (hasil === "berubah") {
+    return { ok: false, error: "Status kamar sudah diubah orang lain. Muat ulang halaman lalu coba lagi." };
+  }
+
+  segarkan(kamarId);
+  return { ok: true, data: undefined, message: `Status diubah menjadi ${STATUS_KAMAR_LABEL[statusBaru]}.` };
+}
+
+export async function hapusKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePermission({ kamar: ["delete"] });
+
+  const kamarId = kamarIdSchema.safeParse(formData.get("kamarId"));
+  if (!kamarId.success) return { ok: false, error: "Permintaan tidak valid." };
+
+  const hasil = await transaksi(async (tx) => {
+    const kamar = await tx.kamar.findUnique({
+      where: { id: kamarId.data },
+      select: {
+        status: true,
+        penghuni: { select: { id: true } },
+        foto: { select: { path: true } },
+        _count: { select: { booking: true, komplain: true } },
+      },
+    });
+    if (!kamar) return { kode: "tidak-ada" as const };
+    // Riwayat booking dan komplain ikut terhapus konteksnya jika kamar dihapus, jadi ditolak.
+    if (kamar.status !== "KOSONG" || kamar.penghuni || kamar._count.booking > 0 || kamar._count.komplain > 0) {
+      return { kode: "dipakai" as const };
+    }
+    await tx.kamar.delete({ where: { id: kamarId.data } }); // FotoKamar ikut terhapus (Cascade)
+    return { kode: "ok" as const, foto: kamar.foto.map((f) => f.path) };
+  });
+
+  if (hasil.kode === "tidak-ada") return { ok: false, error: "Kamar tidak ditemukan." };
+  if (hasil.kode === "dipakai") {
+    return {
+      ok: false,
+      error: "Kamar tidak bisa dihapus karena sedang dipakai atau punya riwayat booking/komplain.",
+    };
+  }
+
+  // File dihapus setelah data terhapus; jika gagal, hanya menyisakan file yatim, data tetap konsisten.
+  const gagal = (await Promise.allSettled(hasil.foto.map((key) => hapusFile(key)))).filter((r) => r.status === "rejected");
+  if (gagal.length) log.warn("sebagian file foto kamar tidak terhapus", { kamarId: kamarId.data, jumlah: gagal.length });
+
+  segarkan(kamarId.data);
+  redirect("/admin/kamar");
+}
+
+// ---------------------------------------------------------------------------
+// FOTO
+// ---------------------------------------------------------------------------
+
+export async function tambahFotoKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const session = await requirePermission({ kamar: ["update"] });
+  if (!cobaAmbilJatah("upload", session.user.id)) return { ok: false, error: PESAN_TERLALU_SERING };
+
+  const kamarId = kamarIdSchema.safeParse(formData.get("kamarId"));
+  if (!kamarId.success) return { ok: false, error: "Permintaan tidak valid." };
+
+  const kamar = await prisma.kamar.findUnique({
+    where: { id: kamarId.data },
+    select: { id: true, _count: { select: { foto: true } } },
+  });
+  if (!kamar) return { ok: false, error: "Kamar tidak ditemukan." };
+  if (kamar._count.foto >= FOTO_KAMAR_MAKS) {
+    return { ok: false, error: `Maksimal ${FOTO_KAMAR_MAKS} foto per kamar. Hapus foto lama dulu.` };
+  }
+
+  const upload = await validasiUpload(formData.get("foto"), FORMAT_FOTO);
+  if (!upload.ok) return { ok: false, error: upload.error, fieldErrors: { foto: [upload.error] } };
+
+  const key = await simpanFile({ bytes: upload.bytes, ext: upload.ext, visibilitas: "publik", folder: "kamar" });
+
+  try {
+    const terakhir = await prisma.fotoKamar.aggregate({ where: { kamarId: kamar.id }, _max: { urutan: true } });
+    await prisma.fotoKamar.create({
+      data: { kamarId: kamar.id, path: key, urutan: (terakhir._max.urutan ?? -1) + 1 },
+    });
+  } catch (error) {
+    await hapusFile(key); // jangan tinggalkan file tanpa data
+    log.error("tambahFotoKamar gagal", error, { kamarId: kamar.id });
+    return { ok: false, error: "Gagal menyimpan foto. Coba lagi." };
+  }
+
+  segarkan(kamar.id);
+  return { ok: true, data: undefined, message: "Foto ditambahkan." };
+}
+
+export async function hapusFotoKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePermission({ kamar: ["update"] });
+
+  const kamarId = kamarIdSchema.safeParse(formData.get("kamarId"));
+  const fotoId = kamarIdSchema.safeParse(formData.get("fotoId"));
+  if (!kamarId.success || !fotoId.success) return { ok: false, error: "Permintaan tidak valid." };
+
+  // kamarId ikut di filter: foto milik kamar lain tidak bisa dihapus lewat form kamar ini.
+  const foto = await prisma.fotoKamar.findFirst({
+    where: { id: fotoId.data, kamarId: kamarId.data },
+    select: { id: true, path: true },
+  });
+  if (!foto) return { ok: false, error: "Foto tidak ditemukan." };
+
+  await prisma.fotoKamar.delete({ where: { id: foto.id } });
+  await hapusFile(foto.path).catch((error) => log.error("hapus file foto kamar gagal", error, { key: foto.path }));
+
+  segarkan(kamarId.data);
+  return { ok: true, data: undefined, message: "Foto dihapus." };
+}
