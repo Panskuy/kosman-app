@@ -13,23 +13,50 @@ import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
 import type { ActionResult } from "@/types/action-result";
 
-import { bersihkanHarga, FASILITAS_MAKS, TIPE_KAMAR, TIPE_KAMAR_LABEL } from "../schemas/kamar-schema";
+import {
+  bersihkanHarga,
+  cmKeMeter,
+  FASILITAS_MAKS,
+  formatLuas,
+  TIPE_KAMAR,
+  TIPE_KAMAR_LABEL,
+  uraiMeter,
+} from "../schemas/kamar-schema";
 
-type Nilai = { nomor: string; tipe: TipeKamar | ""; harga: string; fasilitas: string; deskripsi: string };
+type Nilai = {
+  nomor: string;
+  tipe: TipeKamar | "";
+  harga: string;
+  panjang: string;
+  lebar: string;
+  fasilitas: string;
+  deskripsi: string;
+};
 
 type Props = {
   action: (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
   /** Diisi saat mengubah kamar; kosong saat membuat kamar baru. */
-  kamar?: { id: string; nomor: string; tipe: TipeKamar; harga: number; fasilitas: string[]; deskripsi: string | null };
+  kamar?: {
+    id: string;
+    nomor: string;
+    tipe: TipeKamar;
+    harga: number;
+    panjangCm: number | null;
+    lebarCm: number | null;
+    fasilitas: string[];
+    deskripsi: string | null;
+  };
   batalHref: string;
 };
 
 function nilaiAwal(kamar: Props["kamar"]): Nilai {
-  if (!kamar) return { nomor: "", tipe: "", harga: "", fasilitas: "", deskripsi: "" };
+  if (!kamar) return { nomor: "", tipe: "", harga: "", panjang: "", lebar: "", fasilitas: "", deskripsi: "" };
   return {
     nomor: kamar.nomor,
     tipe: kamar.tipe,
     harga: String(kamar.harga),
+    panjang: kamar.panjangCm ? cmKeMeter(kamar.panjangCm) : "",
+    lebar: kamar.lebarCm ? cmKeMeter(kamar.lebarCm) : "",
     fasilitas: kamar.fasilitas.join("\n"),
     deskripsi: kamar.deskripsi ?? "",
   };
@@ -43,6 +70,9 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
 
   const err = state && !state.ok ? state.fieldErrors : undefined;
   const hargaAngka = Number(bersihkanHarga(nilai.harga));
+  const panjangCm = uraiMeter(nilai.panjang);
+  const lebarCm = uraiMeter(nilai.lebar);
+  const luas = panjangCm && lebarCm ? formatLuas(panjangCm, lebarCm) : null; // NaN dan null jatuh ke null
   const modeUbah = Boolean(kamar);
 
   return (
@@ -108,6 +138,45 @@ export function FormKamar({ action, kamar, batalHref }: Props) {
           )}
         </div>
       </div>
+
+      <fieldset className="flex flex-col gap-2" disabled={pending} aria-describedby="ukuran-info">
+        <legend className="text-sm font-semibold text-tinta">
+          Ukuran kamar <span className="font-normal text-redup">(opsional, dalam meter)</span>
+        </legend>
+        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+          {(
+            [
+              ["panjang", "panjangCm", "Panjang"],
+              ["lebar", "lebarCm", "Lebar"],
+            ] as const
+          ).map(([nama, kunci, label]) => (
+            <div key={nama} className="flex flex-col gap-1.5">
+              <Label htmlFor={nama} className="font-normal">
+                {label}
+              </Label>
+              <div className="relative">
+                <Input
+                  id={nama}
+                  name={nama}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="3,5"
+                  className="pr-9"
+                  value={nilai[nama]}
+                  onChange={(e) => ubah(nama)(e.target.value)}
+                  aria-invalid={err?.[kunci] ? true : undefined}
+                  aria-describedby={err?.[kunci] ? `${nama}-error` : undefined}
+                />
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-redup">m</span>
+              </div>
+              <FieldError id={`${nama}-error`} message={err?.[kunci]?.[0]} />
+            </div>
+          ))}
+        </div>
+        <p id="ukuran-info" className="text-sm text-redup" aria-live="polite">
+          {luas ? `Luas lantai ${luas}.` : "Mis. 3 dan 3,5 untuk kamar 3 × 3,5 meter."}
+        </p>
+      </fieldset>
 
       <fieldset className="flex flex-col gap-2" disabled={pending}>
         <legend className="text-sm font-semibold text-tinta">Tipe kamar</legend>

@@ -459,6 +459,50 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
 
+### 10 Des 2026
+
+- **Daftar kamar publik** (`/kamar`) ditata seperti katalog toko online.
+  - Kartu kamar jadi kartu produk: seluruh kartu bisa diklik, tanpa tombol "Lihat kamar". Isinya foto 4:3 dengan pelat nomor dan jumlah foto, tipe, ukuran dan luas, chip fasilitas (3 pertama + "lainnya"), dan harga di dasar kartu.
+  - Dua kolom kartu sejak HP, tiga kolom di layar lebar.
+  - Pilihan urutan: Nomor kamar, Harga termurah, Harga termahal (`?urutan=`), tersimpan di URL bersama filter tipe dan halaman.
+  - Keterangan jumlah hasil "Menampilkan 1 sampai 12 dari 31 kamar".
+- DESIGN.md §6.4 dan tabel breakpoint diperbarui sesuai kartu baru.
+
+### 9 Des 2026 (16)
+
+- **Pemesanan kamar lewat WhatsApp** (keputusan tim: pemesanan tidak lewat aplikasi, tetapi lewat chat WhatsApp ke pengelola).
+  - Halaman detail kamar punya tombol "Pesan lewat WhatsApp" yang membuka `wa.me` dengan pesan siap kirim. Pesan berisi nomor dan tipe kamar, harga per bulan, ukuran (jika diisi), link halaman kamar, serta isian Nama dan Rencana mulai tinggal.
+  - Kamar yang sudah dipesan atau terisi mendapat tombol sekunder "Tanya ketersediaan lewat WhatsApp" dengan pesan menanyakan kapan kamar kosong lagi.
+  - Nomor diatur lewat env `WA_PENGELOLA` (opsional, ditulis bebas: `0812...`, `+62 812...`). Nomor yang tidak sah membuat aplikasi gagal start. Jika kosong, tombol tidak tampil.
+  - Helper: `src/lib/whatsapp.ts` (`rapikanNomorWa`, `linkWa`) dan `src/features/kamar/pesan-wa.ts` (`pesanWaKamar`). Test: `tests/unit/whatsapp.test.ts`.
+- Dampak ke WBS 1.4.1 (Booking online) perlu dicatat di dokumen proyek oleh PM: alur booking di aplikasi digantikan link WhatsApp.
+
+### 9 Des 2026 (15)
+
+- **Detail kamar publik** (`/kamar/[slug]`) ditata seperti halaman produk:
+  - jejak halaman di atas;
+  - foto di kiri dan ringkasan di kanan yang ikut menempel saat digulir di layar lebar. Ringkasan berisi pelat nomor, status, tipe, harga per bulan, kotak Tipe/Ukuran/Luas, dan kotak ketersediaan sesuai status;
+  - daftar fasilitas bertanda centang dua kolom, lalu bagian "Tentang kamar ini";
+  - bagian "Kamar kosong lainnya" berisi maksimal 3 kamar kosong, diutamakan yang tipenya sama (query `ambilKamarKosongLain`).
+- Kartu kamar dipindah ke komponen `KartuKamar` agar dipakai bersama oleh `/kamar` dan detail kamar.
+- Tombol pesan belum ada. Halaman tetap menampilkan "Pemesanan kamar lewat aplikasi segera hadir." sampai 1.4.1 dikerjakan (menunggu jawaban PM).
+
+### 9 Des 2026 (14)
+
+- **Ukuran kamar**: kolom baru `panjangCm` dan `lebarCm` di tabel `kamar` (migrasi `20261209200000_tambah_ukuran_kamar`, boleh kosong agar kamar lama tetap sah).
+  - Form tambah/ubah kamar punya isian Panjang dan Lebar dalam meter (menerima "3", "3,5", "3.5", "3,5 m"), dengan pratinjau luas lantai. Opsional, tetapi harus diisi berpasangan; tiap sisi 1 sampai 20 meter, maksimal dua angka desimal.
+  - Ukuran tampil sebagai "3 × 3,5 m (10,5 m²)" di daftar dan detail kamar admin serta di kartu dan detail kamar publik.
+  - Migrasi dibuat dengan `prisma migrate diff` lalu `db:deploy`, karena user database lokal tidak punya izin membuat shadow database untuk `db:migrate`.
+  - Unit test validasi ukuran di `tests/unit/validasi.test.ts`.
+
+### 9 Des 2026 (13)
+
+- **Paginasi daftar** (`?halaman=n`, data diambil per halaman dari database):
+  - Katalog kamar publik `/kamar`: 12 kartu kamar kosong per halaman, tetap bisa disaring tipe. Jumlah kamar kosong dan daftar "Kamar lainnya" dihitung terpisah dari halaman.
+  - Admin: Kamar, Penghuni, dan Akun Pengguna 20 baris per halaman. Ganti filter kembali ke halaman 1.
+  - Halaman di luar jangkauan dipindah ke halaman terakhir. Riwayat pembayaran memakai komponen `Paginasi` yang sama.
+  - Helper `src/lib/halaman.ts` (`uraiHalaman`, `potongHalaman`) dan komponen `src/components/ui/Paginasi.tsx`. Unit test baru: `tests/unit/halaman.test.ts`.
+
 ### 9 Des 2026 (12)
 
 - **Restyle halaman lama ke DESIGN.md** (tanpa perubahan perilaku atau data):

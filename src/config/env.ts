@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { rapikanNomorWa } from "@/lib/whatsapp";
+
 /** Variabel lingkungan sisi server. Gagal saat start jika ada yang kosong/salah. */
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -8,6 +10,18 @@ const schema = z.object({
   BETTER_AUTH_URL: z.url(),
   // Folder penyimpanan file upload (foto kamar, KTP, bukti bayar). Di luar folder public/.
   UPLOAD_DIR: z.string().min(1).default("./storage"),
+  // Nomor WhatsApp pengelola untuk tombol pesan kamar, mis. "0812-3456-7890".
+  // Kosong: tombol tidak tampil. Diisi tapi salah: aplikasi gagal start.
+  WA_PENGELOLA: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v, ctx) => {
+      if (!v) return null;
+      const nomor = rapikanNomorWa(v);
+      if (!nomor) ctx.addIssue({ code: "custom", message: "Bukan nomor WhatsApp yang sah, contoh: 081234567890" });
+      return nomor;
+    }),
 });
 
 const parsed = schema.safeParse(process.env);

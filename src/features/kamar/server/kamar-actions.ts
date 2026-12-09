@@ -52,6 +52,8 @@ function bacaFormKamar(formData: FormData) {
     nomor: formData.get("nomor"),
     tipe: formData.get("tipe"),
     harga: formData.get("harga"),
+    panjangCm: formData.get("panjang") ?? "",
+    lebarCm: formData.get("lebar") ?? "",
     fasilitas: formData.get("fasilitas") ?? "",
     deskripsi: formData.get("deskripsi") ?? "",
   });

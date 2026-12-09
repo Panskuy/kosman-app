@@ -1,13 +1,11 @@
 import "server-only";
 
-import type { StatusKamar } from "@prisma/client";
+import type { Prisma, StatusKamar, TipeKamar } from "@prisma/client";
 
+import { potongHalaman } from "@/lib/halaman";
 import { requirePermission } from "@/server/auth/session";
 import { prisma } from "@/server/db/prisma";
 import { urlFile } from "@/server/storage";
-
-// Urutan tampil di halaman publik: yang kosong dulu.
-const URUTAN_STATUS: Record<StatusKamar, number> = { KOSONG: 0, TERBOOKING: 1, TERISI: 2 };
 
 const BATAS_DAFTAR = 300; // jumlah kamar satu kos tidak akan mendekati ini
 
@@ -15,25 +13,39 @@ const BATAS_DAFTAR = 300; // jumlah kamar satu kos tidak akan mendekati ini
 // ADMIN (Pemilik & Penjaga)
 // ---------------------------------------------------------------------------
 
-export async function ambilDaftarKamarAdmin(filter?: { status?: StatusKamar }) {
+export const PER_HALAMAN_KAMAR_ADMIN = 20;
+
+export async function ambilDaftarKamarAdmin(filter: { status?: StatusKamar; halaman: number }) {
   await requirePermission({ kamar: ["update-status"] });
 
+  const where = filter.status ? { status: filter.status } : undefined;
+  const total = await prisma.kamar.count({ where });
+  const potong = potongHalaman(total, filter.halaman, PER_HALAMAN_KAMAR_ADMIN);
+
   const kamar = await prisma.kamar.findMany({
-    where: filter?.status ? { status: filter.status } : undefined,
+    where,
     select: {
       id: true,
       nomor: true,
       slug: true,
       tipe: true,
       harga: true,
+      panjangCm: true,
+      lebarCm: true,
       status: true,
       _count: { select: { foto: true } },
     },
-    orderBy: { nomor: "asc" },
-    take: BATAS_DAFTAR,
+    orderBy: [{ nomor: "asc" }, { id: "asc" }],
+    skip: potong.skip,
+    take: potong.take,
   });
 
-  return kamar.map(({ _count, ...k }) => ({ ...k, jumlahFoto: _count.foto }));
+  return {
+    kamar: kamar.map(({ _count, ...k }) => ({ ...k, jumlahFoto: _count.foto })),
+    total,
+    halaman: potong.halaman,
+    jumlahHalaman: potong.jumlahHalaman,
+  };
 }
 
 export async function hitungKamarPerStatus() {
@@ -56,6 +68,8 @@ export async function ambilKamarAdmin(slug: string) {
       slug: true,
       tipe: true,
       harga: true,
+      panjangCm: true,
+      lebarCm: true,
       fasilitas: true,
       deskripsi: true,
       status: true,
@@ -70,7 +84,7 @@ export async function ambilKamarAdmin(slug: string) {
 }
 
 export type KamarAdmin = NonNullable<Awaited<ReturnType<typeof ambilKamarAdmin>>>;
-export type KamarRingkasAdmin = Awaited<ReturnType<typeof ambilDaftarKamarAdmin>>[number];
+export type KamarRingkasAdmin = Awaited<ReturnType<typeof ambilDaftarKamarAdmin>>["kamar"][number];
 
 // ---------------------------------------------------------------------------
 // PUBLIK (calon penghuni, tanpa login)
@@ -83,17 +97,77 @@ const SELECT_PUBLIK = {
   slug: true,
   tipe: true,
   harga: true,
+  panjangCm: true,
+  lebarCm: true,
   fasilitas: true,
   deskripsi: true,
   status: true,
   foto: { select: { path: true }, orderBy: [{ urutan: "asc" as const }, { createdAt: "asc" as const }] },
 };
 
-export async function ambilDaftarKamarPublik() {
-  const kamar = await prisma.kamar.findMany({ select: SELECT_PUBLIK, orderBy: { nomor: "asc" }, take: BATAS_DAFTAR });
-  return kamar
-    .map(({ foto, ...k }) => ({ ...k, foto: foto.map((f) => urlFile(f.path)) }))
-    .sort((a, b) => URUTAN_STATUS[a.status] - URUTAN_STATUS[b.status]);
+export const PER_HALAMAN_KAMAR_PUBLIK = 12;
+
+/** Kartu kamar kosong di katalog publik, per halaman, bisa disaring per tipe. */
+/** Urutan daftar kamar publik. "nomor" adalah bawaan. */
+export const URUTAN_KAMAR_PUBLIK = ["nomor", "harga-naik", "harga-turun"] as const;
+export type UrutanKamarPublik = (typeof URUTAN_KAMAR_PUBLIK)[number];
+
+const ORDER_BY_URUTAN = {
+  nomor: [{ nomor: "asc" }, { id: "asc" }],
+  "harga-naik": [{ harga: "asc" }, { nomor: "asc" }, { id: "asc" }],
+  "harga-turun": [{ harga: "desc" }, { nomor: "asc" }, { id: "asc" }],
+} satisfies Record<UrutanKamarPublik, Prisma.KamarOrderByWithRelationInput[]>;
+
+export async function ambilKamarKosongPublik(filter: { tipe?: TipeKamar; urutan?: UrutanKamarPublik; halaman: number }) {
+  const where = { status: "KOSONG" as const, ...(filter.tipe && { tipe: filter.tipe }) };
+  const total = await prisma.kamar.count({ where });
+  const potong = potongHalaman(total, filter.halaman, PER_HALAMAN_KAMAR_PUBLIK);
+
+  const kamar = await prisma.kamar.findMany({
+    where,
+    select: SELECT_PUBLIK,
+    orderBy: ORDER_BY_URUTAN[filter.urutan ?? "nomor"],
+    skip: potong.skip,
+    take: potong.take,
+  });
+  return {
+    kamar: kamar.map(({ foto, ...k }) => ({ ...k, foto: foto.map((f) => urlFile(f.path)) })),
+    total,
+    halaman: potong.halaman,
+    jumlahHalaman: potong.jumlahHalaman,
+  };
+}
+
+/** Jumlah kamar kosong dan nomor kamar yang tidak kosong (untuk bagian "Kamar lainnya"). */
+export async function ambilRingkasanKamarPublik() {
+  const [kosong, lain] = await Promise.all([
+    prisma.kamar.count({ where: { status: "KOSONG" } }),
+    prisma.kamar.findMany({
+      where: { status: { not: "KOSONG" } },
+      select: { nomor: true, status: true },
+      orderBy: { nomor: "asc" },
+      take: BATAS_DAFTAR,
+    }),
+  ]);
+  return {
+    kosong,
+    dipesan: lain.filter((k) => k.status === "TERBOOKING").map((k) => k.nomor),
+    terisi: lain.filter((k) => k.status === "TERISI").map((k) => k.nomor),
+  };
+}
+
+/** Sampai `jumlah` kamar kosong selain kamar yang sedang dilihat; tipe yang sama didahulukan. */
+export async function ambilKamarKosongLain(kamar: { id: string; tipe: TipeKamar }, jumlah = 3) {
+  const ambil = (tipeSama: boolean, take: number) =>
+    prisma.kamar.findMany({
+      where: { status: "KOSONG", id: { not: kamar.id }, tipe: tipeSama ? kamar.tipe : { not: kamar.tipe } },
+      select: SELECT_PUBLIK,
+      orderBy: [{ nomor: "asc" }, { id: "asc" }],
+      take,
+    });
+  const sama = await ambil(true, jumlah);
+  const lain = sama.length < jumlah ? await ambil(false, jumlah - sama.length) : [];
+  return [...sama, ...lain].map(({ foto, ...k }) => ({ ...k, foto: foto.map((f) => urlFile(f.path)) }));
 }
 
 export async function ambilKamarPublik(slug: string) {
@@ -103,4 +177,4 @@ export async function ambilKamarPublik(slug: string) {
   return { ...k, foto: foto.map((f) => urlFile(f.path)) };
 }
 
-export type KamarPublik = Awaited<ReturnType<typeof ambilDaftarKamarPublik>>[number];
+export type KamarPublik = Awaited<ReturnType<typeof ambilKamarKosongPublik>>["kamar"][number];

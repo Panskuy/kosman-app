@@ -2,16 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { buttonStyles } from "@/components/ui/Button";
+import { Paginasi } from "@/components/ui/Paginasi";
 import { DaftarPengguna } from "@/features/auth/components/DaftarPengguna";
 import { ambilDaftarPengguna } from "@/features/auth/server/pengguna-queries";
+import { uraiHalaman } from "@/lib/halaman";
 import { requirePermission } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Akun Pengguna" };
 
-export default async function PenggunaPage() {
+type Props = { searchParams: Promise<{ halaman?: string | string[] }> };
+
+export default async function PenggunaPage({ searchParams }: Props) {
   const session = await requirePermission({ user: ["list"] });
-  const users = await ambilDaftarPengguna();
-  const hanyaPemilik = users.every((u) => u.id === session.user.id);
+  const { users, total, halaman, jumlahHalaman } = await ambilDaftarPengguna(uraiHalaman((await searchParams).halaman));
+  const hanyaPemilik = total <= 1;
 
   return (
     <div className="flex flex-col gap-6">
@@ -34,6 +38,13 @@ export default async function PenggunaPage() {
       )}
 
       <DaftarPengguna users={users} currentUserId={session.user.id} />
+
+      <Paginasi
+        label="Halaman daftar akun"
+        halaman={halaman}
+        jumlahHalaman={jumlahHalaman}
+        href={(n) => `/admin/pengguna?halaman=${n}`}
+      />
     </div>
   );
 }

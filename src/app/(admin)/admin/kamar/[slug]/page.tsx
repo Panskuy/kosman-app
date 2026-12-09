@@ -11,7 +11,7 @@ import { HapusKamar } from "@/features/kamar/components/HapusKamar";
 import { KelolaFotoKamar } from "@/features/kamar/components/KelolaFotoKamar";
 import { StatusKamarBadge } from "@/features/kamar/components/StatusKamarBadge";
 import { UbahStatusKamar } from "@/features/kamar/components/UbahStatusKamar";
-import { FOTO_KAMAR_MAKS, TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
+import { FOTO_KAMAR_MAKS, formatUkuran, TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
 import { ubahKamar } from "@/features/kamar/server/kamar-actions";
 import { ambilKamarAdmin, type KamarAdmin } from "@/features/kamar/server/kamar-queries";
 import { slugKamarSah } from "@/features/kamar/slug";
@@ -58,6 +58,10 @@ function DetailBacaSaja({ kamar }: { kamar: KamarAdmin }) {
           <div>
             <dt className="text-redup">Harga</dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{formatRupiah(kamar.harga)} / bulan</dd>
+          </div>
+          <div>
+            <dt className="text-redup">Ukuran</dt>
+            <dd className="mt-0.5 font-semibold">{formatUkuran(kamar) ?? "Belum diisi"}</dd>
           </div>
           <div className="sm:col-span-2">
             <dt className="text-redup">Fasilitas</dt>

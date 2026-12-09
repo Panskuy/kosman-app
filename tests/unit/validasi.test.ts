@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { kamarSchema, ubahStatusSchema } from "@/features/kamar/schemas/kamar-schema";
+import { formatUkuran, kamarSchema, ubahStatusSchema } from "@/features/kamar/schemas/kamar-schema";
 import {
   hariJatuhTempoDari,
   keluarkanSchema,
@@ -23,6 +23,36 @@ describe("kamarSchema", () => {
 
   it.each(["", "0", "-5000", "abc", "1,5jt", "1.500.000,50", "100000001"])("harga %j ditolak", (harga) => {
     expect(parse({ harga }).success).toBe(false);
+  });
+
+  it.each([
+    ["3", "4", 300, 400],
+    ["3,5", "2.75", 350, 275],
+    ["3,5 m", " 4 ", 350, 400],
+  ])("ukuran %j x %j -> %d x %d cm", (panjangCm, lebarCm, p, l) => {
+    const r = parse({ panjangCm, lebarCm });
+    expect(r.success && [r.data.panjangCm, r.data.lebarCm]).toEqual([p, l]);
+  });
+
+  it("ukuran boleh dikosongkan keduanya (atau tidak dikirim)", () => {
+    for (const r of [parse({ panjangCm: "", lebarCm: "" }), parse({})]) {
+      expect(r.success && [r.data.panjangCm, r.data.lebarCm]).toEqual([null, null]);
+    }
+  });
+
+  it("ukuran hanya satu sisi ditolak di sisi yang kosong", () => {
+    const r = parse({ panjangCm: "3", lebarCm: "" });
+    expect(r.success).toBe(false);
+    expect(!r.success && r.error.issues.map((i) => i.path[0])).toEqual(["lebarCm"]);
+  });
+
+  it.each(["0", "0,5", "21", "350", "3,555", "-3", "3x4", "abc"])("sisi %j ditolak", (panjangCm) => {
+    expect(parse({ panjangCm, lebarCm: "3" }).success).toBe(false);
+  });
+
+  it("formatUkuran menulis sisi dan luas", () => {
+    expect(formatUkuran({ panjangCm: 300, lebarCm: 350 })).toBe("3 × 3,5 m (10,5 m²)");
+    expect(formatUkuran({ panjangCm: null, lebarCm: 350 })).toBeNull();
   });
 
   it("fasilitas: satu per baris, dirapikan, tanpa duplikat", () => {

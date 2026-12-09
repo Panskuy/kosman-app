@@ -116,6 +116,9 @@ model Kamar {
   slug      String      @unique // URL /kamar/[slug], diturunkan dari nomor (features/kamar/slug.ts)
   tipe      TipeKamar
   harga     Int // rupiah per bulan
+  // ukuran lantai dalam sentimeter; kosong untuk kamar yang belum diukur
+  panjangCm Int?
+  lebarCm   Int?
   fasilitas String[]
   deskripsi String?
   status    StatusKamar @default(KOSONG)

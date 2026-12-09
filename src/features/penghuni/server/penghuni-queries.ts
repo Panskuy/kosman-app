@@ -1,6 +1,7 @@
 import "server-only";
 
 import { roleHasPermission } from "@/config/permissions";
+import { potongHalaman } from "@/lib/halaman";
 import { requirePermission } from "@/server/auth/session";
 import { prisma } from "@/server/db/prisma";
 import { uraikanKey, urlFile } from "@/server/storage";
@@ -9,11 +10,17 @@ const BATAS_DAFTAR = 500;
 
 export type FilterPenghuni = "aktif" | "keluar";
 
-export async function ambilDaftarPenghuni(filter: FilterPenghuni = "aktif") {
+export const PER_HALAMAN_PENGHUNI = 20;
+
+export async function ambilDaftarPenghuni(filter: FilterPenghuni, halamanDiminta: number) {
   await requirePermission({ penghuni: ["read"] });
 
-  return prisma.penghuni.findMany({
-    where: { tanggalKeluar: filter === "aktif" ? null : { not: null } },
+  const where = { tanggalKeluar: filter === "aktif" ? null : { not: null } };
+  const total = await prisma.penghuni.count({ where });
+  const { halaman, jumlahHalaman, skip, take } = potongHalaman(total, halamanDiminta, PER_HALAMAN_PENGHUNI);
+
+  const penghuni = await prisma.penghuni.findMany({
+    where,
     select: {
       id: true,
       noHp: true,
@@ -23,12 +30,17 @@ export async function ambilDaftarPenghuni(filter: FilterPenghuni = "aktif") {
       user: { select: { name: true, banned: true } },
       kamar: { select: { id: true, nomor: true, slug: true } },
     },
-    orderBy: filter === "aktif" ? [{ kamar: { nomor: "asc" } }] : [{ tanggalKeluar: "desc" }],
-    take: BATAS_DAFTAR,
+    orderBy:
+      filter === "aktif"
+        ? [{ kamar: { nomor: "asc" } }, { id: "asc" }]
+        : [{ tanggalKeluar: "desc" }, { id: "asc" }],
+    skip,
+    take,
   });
+  return { penghuni, total, halaman, jumlahHalaman };
 }
 
-export type PenghuniRingkas = Awaited<ReturnType<typeof ambilDaftarPenghuni>>[number];
+export type PenghuniRingkas = Awaited<ReturnType<typeof ambilDaftarPenghuni>>["penghuni"][number];
 
 export async function hitungPenghuni() {
   await requirePermission({ penghuni: ["read"] });

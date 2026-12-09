@@ -93,6 +93,7 @@ Penjelasan tiap nilai ada di [.env.example](.env.example). File `.env` berisi ra
 | `BETTER_AUTH_SECRET` | Kunci sesi login, string acak minimal 32 karakter (`openssl rand -base64 32`) |
 | `BETTER_AUTH_URL` | Alamat aplikasi, mis. `http://localhost:3000` |
 | `UPLOAD_DIR` | Folder file unggahan. Di produksi pakai path absolut di luar folder aplikasi |
+| `WA_PENGELOLA` | Nomor WhatsApp pengelola untuk tombol "Pesan lewat WhatsApp" di halaman kamar. Opsional; kosong berarti tombol tidak tampil |
 | `SEED_PEMILIK_NAME`, `SEED_PEMILIK_EMAIL`, `SEED_PEMILIK_PASSWORD` | Akun Pemilik pertama yang dibuat `npm run db:seed` |
 
 ### Data uji

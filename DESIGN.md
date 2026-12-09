@@ -163,8 +163,8 @@ Aturan:
 
 | Lebar | Perilaku |
 |---|---|
-| Di bawah 640 | Satu kolom. Penghuni memakai navigasi bawah |
-| 640 ke atas (`sm`) | Kartu kamar publik dua kolom |
+| Di bawah 640 | Satu kolom, kecuali kartu kamar publik dua kolom. Penghuni memakai navigasi bawah |
+| 640 ke atas (`sm`) | Kartu kamar publik tetap dua kolom, isi kartu lebih lega |
 | 1024 ke atas (`lg`) | Admin menampilkan sidebar tetap; kartu kamar publik tiga kolom; lebar konten publik maksimal 1120 |
 
 ---
@@ -228,13 +228,17 @@ Alur booking ditolak masih menunggu keputusan pemilik (PRD Q4). Chip "Ditolak" d
 
 ### 6.4 Kartu kamar (publik)
 
-Dipakai untuk kamar **kosong** di daftar kamar. Lebar penuh di HP.
+Dipakai untuk kamar **kosong** di daftar kamar dan bagian "Kamar kosong lainnya" di detail kamar. Bentuknya kartu produk: seluruh kartu adalah satu tautan ke detail kamar, tanpa tombol di dalamnya. Dua kolom sejak HP.
 
-1. Foto setinggi 180 px, dengan pelat nomor kecil di pojok kiri atas (jarak 12).
-2. Baris "Kamar AC" atau "Kamar Non-AC" (Jakarta 600 16), dan di kanannya status "Kosong" (`ok`).
-3. Harga "Rp [harga]" (Jakarta 700 20) diikuti "/ bulan" (`redup`).
-4. Daftar fasilitas (`meta`).
-5. Tombol utama lebar penuh "Lihat kamar A3".
+1. Foto rasio 4:3, dengan pelat nomor kecil di pojok kiri atas (jarak 8 di HP, 12 mulai `sm`). Jika foto lebih dari satu, label "[n] foto" di pojok kanan bawah.
+2. Judul "Kamar AC" atau "Kamar Non-AC" (Jakarta 600 16, 15 di HP). Status "Kosong" tidak ditulis karena semua kartu kamar kosong.
+3. Ukuran dan luas, misalnya "3 × 3,5 m · 10,5 m²" (`meta`, `redup`), atau "Ukuran belum diisi".
+4. Fasilitas: mulai `sm` tiga chip fasilitas (radius 6, `latar`) ditambah "+[n] lainnya"; di HP teks dua baris dipisah titik tengah.
+5. Di dasar kartu, dipisah garis: harga "Rp [harga]" (Jakarta 700 20, 18 di HP) diikuti "/ bulan" (`redup`).
+
+Hover hanya mengganti warna garis kartu dan warna judul (150 ms). Tanpa bayangan dan tanpa zoom foto. Fokus keyboard menampilkan outline `brand` di seluruh kartu.
+
+Di atas daftar ada filter tipe (§6.7) dan pilihan urutan (Nomor kamar, Harga termurah, Harga termahal), lalu keterangan "Menampilkan 1 sampai 12 dari 31 kamar".
 
 Kamar terbooking dan terisi tidak dijadikan kartu. Keduanya cukup disebut di seksi "Kamar lainnya" sebagai teks, misalnya "Sudah dipesan: A5, B4".
 

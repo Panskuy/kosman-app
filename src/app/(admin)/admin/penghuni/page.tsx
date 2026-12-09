@@ -4,6 +4,7 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { FilterSegmen } from "@/components/ui/FilterSegmen";
+import { Paginasi } from "@/components/ui/Paginasi";
 import { PelatKamar } from "@/components/ui/PelatKamar";
 import { roleHasPermission } from "@/config/permissions";
 import {
@@ -13,19 +14,21 @@ import {
   type FilterPenghuni,
 } from "@/features/penghuni/server/penghuni-queries";
 import { formatTanggal } from "@/lib/format";
+import { uraiHalaman } from "@/lib/halaman";
 import { requirePermission } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Penghuni" };
 
-type Props = { searchParams: Promise<{ tampil?: string | string[] }> };
+type Props = { searchParams: Promise<{ tampil?: string | string[]; halaman?: string | string[] }> };
 
 export default async function PenghuniPage({ searchParams }: Props) {
   const session = await requirePermission({ penghuni: ["read"] });
-  const filter: FilterPenghuni = (await searchParams).tampil === "keluar" ? "keluar" : "aktif";
+  const sp = await searchParams;
+  const filter: FilterPenghuni = sp.tampil === "keluar" ? "keluar" : "aktif";
 
   const bolehTambah = roleHasPermission(session.role, { penghuni: ["create"] });
-  const [penghuni, jumlah, akunMenunggu] = await Promise.all([
-    ambilDaftarPenghuni(filter),
+  const [{ penghuni, halaman, jumlahHalaman }, jumlah, akunMenunggu] = await Promise.all([
+    ambilDaftarPenghuni(filter, uraiHalaman(sp.halaman)),
     hitungPenghuni(),
     // Akun penghuni yang sudah bisa login tetapi belum dicatat kamarnya: tanpa ini, mereka tidak terlihat di mana pun.
     bolehTambah ? ambilAkunTanpaDataPenghuni() : Promise.resolve([]),
@@ -160,6 +163,13 @@ export default async function PenghuniPage({ searchParams }: Props) {
               </li>
             ))}
           </ul>
+
+          <Paginasi
+            label="Halaman daftar penghuni"
+            halaman={halaman}
+            jumlahHalaman={jumlahHalaman}
+            href={(n) => `/admin/penghuni?${new URLSearchParams({ ...(!aktif && { tampil: "keluar" }), halaman: String(n) })}`}
+          />
         </>
       )}
     </div>

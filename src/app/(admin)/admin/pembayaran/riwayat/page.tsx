@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { TombolLihatFoto, TombolUnduh } from "@/components/shared/LihatFoto";
 import { Chip } from "@/components/ui/Chip";
+import { Paginasi } from "@/components/ui/Paginasi";
 import { PelatKamar } from "@/components/ui/PelatKamar";
 import { labelPeriode } from "@/features/pembayaran/periode";
 import {
@@ -134,23 +135,12 @@ export default async function RiwayatPembayaranPage({ searchParams }: Props) {
         </>
       )}
 
-      {jumlahHalaman > 1 && (
-        <nav aria-label="Halaman riwayat" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          {halaman > 1 && (
-            <Link href={`/admin/pembayaran/riwayat?halaman=${halaman - 1}`} className={tautan}>
-              Halaman sebelumnya
-            </Link>
-          )}
-          <span className="text-redup">
-            Halaman {Math.min(halaman, jumlahHalaman)} dari {jumlahHalaman}
-          </span>
-          {halaman < jumlahHalaman && (
-            <Link href={`/admin/pembayaran/riwayat?halaman=${halaman + 1}`} className={tautan}>
-              Halaman berikutnya
-            </Link>
-          )}
-        </nav>
-      )}
+      <Paginasi
+        label="Halaman riwayat"
+        halaman={Math.min(halaman, jumlahHalaman)}
+        jumlahHalaman={jumlahHalaman}
+        href={(n) => `/admin/pembayaran/riwayat?halaman=${n}`}
+      />
     </div>
   );
 }

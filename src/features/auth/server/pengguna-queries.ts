@@ -1,18 +1,21 @@
 import "server-only";
 
+import { potongHalaman } from "@/lib/halaman";
 import { requirePermission } from "@/server/auth/session";
 import { prisma } from "@/server/db/prisma";
 
-// Akun kos jumlahnya puluhan; batas ini hanya pengaman.
-const BATAS_DAFTAR = 500;
+export const PER_HALAMAN_PENGGUNA = 20;
 
-export type PenggunaRingkas = Awaited<ReturnType<typeof ambilDaftarPengguna>>[number];
+export type PenggunaRingkas = Awaited<ReturnType<typeof ambilDaftarPengguna>>["users"][number];
 
-/** Daftar semua akun untuk halaman Akun Pengguna. Hanya Pemilik. */
-export async function ambilDaftarPengguna() {
+/** Daftar akun untuk halaman Akun Pengguna, per halaman. Hanya Pemilik. */
+export async function ambilDaftarPengguna(halamanDiminta: number) {
   await requirePermission({ user: ["list"] });
 
-  return prisma.user.findMany({
+  const total = await prisma.user.count();
+  const { halaman, jumlahHalaman, skip, take } = potongHalaman(total, halamanDiminta, PER_HALAMAN_PENGGUNA);
+
+  const users = await prisma.user.findMany({
     select: {
       id: true,
       name: true,
@@ -21,7 +24,9 @@ export async function ambilDaftarPengguna() {
       banned: true,
       createdAt: true,
     },
-    orderBy: [{ role: "asc" }, { name: "asc" }],
-    take: BATAS_DAFTAR,
+    orderBy: [{ role: "asc" }, { name: "asc" }, { id: "asc" }],
+    skip,
+    take,
   });
+  return { users, total, halaman, jumlahHalaman };
 }

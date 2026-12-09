@@ -4,20 +4,27 @@ import Link from "next/link";
 
 import { buttonStyles } from "@/components/ui/Button";
 import { FilterSegmen } from "@/components/ui/FilterSegmen";
+import { Paginasi } from "@/components/ui/Paginasi";
 import { PelatKamar } from "@/components/ui/PelatKamar";
 import { gayaTautanKalimat } from "@/components/ui/tautan";
 import { roleHasPermission } from "@/config/permissions";
 import { StatusKamarBadge } from "@/features/kamar/components/StatusKamarBadge";
 import { UbahStatusKamar } from "@/features/kamar/components/UbahStatusKamar";
-import { STATUS_KAMAR, STATUS_KAMAR_LABEL, TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
+import {
+  formatUkuran,
+  STATUS_KAMAR,
+  STATUS_KAMAR_LABEL,
+  TIPE_KAMAR_LABEL,
+} from "@/features/kamar/schemas/kamar-schema";
 import { ambilDaftarKamarAdmin, hitungKamarPerStatus } from "@/features/kamar/server/kamar-queries";
 import { cn } from "@/lib/cn";
+import { uraiHalaman } from "@/lib/halaman";
 import { formatRupiah } from "@/lib/format";
 import { requirePermission } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Kamar" };
 
-type Props = { searchParams: Promise<{ status?: string | string[] }> };
+type Props = { searchParams: Promise<{ status?: string | string[]; halaman?: string | string[] }> };
 
 const kotak = "rounded-[14px] border border-garis bg-permukaan";
 
@@ -39,9 +46,13 @@ function TautanKamar({ slug, nomor }: { slug: string; nomor: string }) {
 
 export default async function KamarPage({ searchParams }: Props) {
   const session = await requirePermission({ kamar: ["update-status"] });
-  const filter = bacaFilter((await searchParams).status);
+  const sp = await searchParams;
+  const filter = bacaFilter(sp.status);
 
-  const [kamar, jumlah] = await Promise.all([ambilDaftarKamarAdmin({ status: filter }), hitungKamarPerStatus()]);
+  const [{ kamar, halaman, jumlahHalaman }, jumlah] = await Promise.all([
+    ambilDaftarKamarAdmin({ status: filter, halaman: uraiHalaman(sp.halaman) }),
+    hitungKamarPerStatus(),
+  ]);
   const total = jumlah.KOSONG + jumlah.TERBOOKING + jumlah.TERISI;
   const bolehTambah = roleHasPermission(session.role, { kamar: ["create"] });
 
@@ -98,6 +109,7 @@ export default async function KamarPage({ searchParams }: Props) {
                       <th scope="col" className="px-4 py-3 font-semibold">Kamar</th>
                       <th scope="col" className="px-4 py-3 font-semibold">Status</th>
                       <th scope="col" className="px-4 py-3 font-semibold">Tipe</th>
+                      <th scope="col" className="px-4 py-3 font-semibold">Ukuran</th>
                       <th scope="col" className="px-4 py-3 text-right font-semibold">Harga / bulan</th>
                       <th scope="col" className="px-4 py-3 font-semibold">Foto</th>
                       <th scope="col" className="px-4 py-3 font-semibold">
@@ -115,6 +127,9 @@ export default async function KamarPage({ searchParams }: Props) {
                           <StatusKamarBadge status={k.status} />
                         </td>
                         <td className="px-4 py-3">{TIPE_KAMAR_LABEL[k.tipe]}</td>
+                        <td className={cn("px-4 py-3 whitespace-nowrap", !formatUkuran(k) && "text-redup")}>
+                          {formatUkuran(k) ?? "Belum diisi"}
+                        </td>
                         <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(k.harga)}</td>
                         <td className={cn("px-4 py-3", k.jumlahFoto === 0 && "text-redup")}>
                           {k.jumlahFoto === 0 ? "Belum diunggah" : `${k.jumlahFoto} foto`}
@@ -138,7 +153,9 @@ export default async function KamarPage({ searchParams }: Props) {
                       <StatusKamarBadge status={k.status} />
                     </div>
                     <p className="text-sm text-redup">
-                      {TIPE_KAMAR_LABEL[k.tipe]} · <span className="tabular-nums">{formatRupiah(k.harga)}</span> / bulan
+                      {TIPE_KAMAR_LABEL[k.tipe]}
+                      {formatUkuran(k) && ` · ${formatUkuran(k)}`} ·{" "}
+                      <span className="tabular-nums">{formatRupiah(k.harga)}</span> / bulan
                       · {k.jumlahFoto === 0 ? "foto belum diunggah" : `${k.jumlahFoto} foto`}
                     </p>
                     <div>
@@ -147,6 +164,13 @@ export default async function KamarPage({ searchParams }: Props) {
                   </li>
                 ))}
               </ul>
+
+              <Paginasi
+                label="Halaman daftar kamar"
+                halaman={halaman}
+                jumlahHalaman={jumlahHalaman}
+                href={(n) => `/admin/kamar?${new URLSearchParams({ ...(filter && { status: filter }), halaman: String(n) })}`}
+              />
             </>
           )}
         </>

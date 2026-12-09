@@ -64,7 +64,4 @@ export function terbitkanSchema(sekarang = new Date()) {
 }
 
 /** Nomor halaman dari URL (?halaman=2). Nilai aneh kembali ke halaman 1. */
-export function uraiHalaman(nilai: unknown): number {
-  const n = typeof nilai === "string" && /^\d{1,4}$/.test(nilai) ? Number(nilai) : 1;
-  return n >= 1 ? n : 1;
-}
+export { uraiHalaman } from "@/lib/halaman";
