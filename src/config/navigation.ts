@@ -20,8 +20,8 @@ const MENU_ADMIN: MenuGroup[] = [
     label: "Operasional",
     items: [
       { href: "/admin/dashboard", label: "Dashboard Kamar", izin: { dashboard: ["read"] }, siap: true },
-      { href: "/admin/kamar", label: "Kamar", izin: { kamar: ["update-status"] }, siap: false },
-      { href: "/admin/penghuni", label: "Penghuni", izin: { penghuni: ["read"] }, siap: false },
+      { href: "/admin/kamar", label: "Kamar", izin: { kamar: ["update-status"] }, siap: true },
+      { href: "/admin/penghuni", label: "Penghuni", izin: { penghuni: ["read"] }, siap: true },
       { href: "/admin/booking", label: "Booking", izin: { booking: ["read"] }, siap: false },
       { href: "/admin/pembayaran", label: "Pembayaran", izin: { tagihan: ["read-all"] }, siap: false },
       { href: "/admin/komplain", label: "Komplain", izin: { komplain: ["read-all"] }, siap: false },
@@ -37,7 +37,7 @@ const MENU_ADMIN: MenuGroup[] = [
   },
   {
     label: "Pengaturan",
-    items: [{ href: "/admin/pengguna", label: "Akun Pengguna", izin: { user: ["create"] }, siap: false }],
+    items: [{ href: "/admin/pengguna", label: "Akun Pengguna", izin: { user: ["list"] }, siap: true }],
   },
 ];
 
