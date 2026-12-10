@@ -8,6 +8,13 @@ export function formatTanggal(value: Date | string): string {
   return tanggal.format(new Date(value));
 }
 
+const tanggalPanjang = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: ZONA });
+
+/** 9 Desember 2026 (untuk halaman detail) */
+export function formatTanggalPanjang(value: Date | string): string {
+  return tanggalPanjang.format(new Date(value));
+}
+
 const waktu = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "short",
