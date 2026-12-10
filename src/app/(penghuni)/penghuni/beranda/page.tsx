@@ -4,6 +4,8 @@ import Link from "next/link";
 import { PelatKamar } from "@/components/ui/PelatKamar";
 import { DaftarKomplainSaya } from "@/features/komplain/components/DaftarKomplainSaya";
 import { ambilKomplainSaya } from "@/features/komplain/server/komplain-queries";
+import { DaftarPengingat } from "@/features/notifikasi/components/DaftarPengingat";
+import { ambilPengingatSaya } from "@/features/notifikasi/server/notifikasi-queries";
 import { KartuTagihan } from "@/features/pembayaran/components/KartuTagihan";
 import { hariIniWib } from "@/features/pembayaran/periode";
 import { ambilTagihanSaya, type TagihanSaya } from "@/features/pembayaran/server/pembayaran-queries";
@@ -31,10 +33,11 @@ function potongan(isi: string) {
 
 export default async function PenghuniBerandaPage() {
   const { user } = await requireRole("penghuni");
-  const [{ penghuni, tagihan }, komplain, pengumuman] = await Promise.all([
+  const [{ penghuni, tagihan }, komplain, pengumuman, pengingat] = await Promise.all([
     ambilTagihanSaya(),
     ambilKomplainSaya(),
     ambilPengumuman(2),
+    ambilPengingatSaya(),
   ]);
   const komplainAktif = komplain.filter((k) => k.status !== "SELESAI");
   const utama = tagihanUtama(tagihan);
@@ -47,6 +50,8 @@ export default async function PenghuniBerandaPage() {
         <h1 className="text-[26px] leading-8">Halo, {user.name}</h1>
         {penghuni?.kamarNomor && <PelatKamar nomor={penghuni.kamarNomor} />}
       </div>
+
+      <DaftarPengingat pengingat={pengingat} />
 
       {!penghuni ? (
         <p className="rounded-[14px] border border-garis bg-permukaan p-4">

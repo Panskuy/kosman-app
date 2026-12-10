@@ -12,6 +12,14 @@ const schema = z.object({
   UPLOAD_DIR: z.string().min(1).default("./storage"),
   // Nomor WhatsApp pengelola untuk tombol pesan kamar, mis. "0812-3456-7890".
   // Kosong: tombol tidak tampil. Diisi tapi salah: aplikasi gagal start.
+  // Kunci untuk endpoint /api/cron/* (dipanggil penjadwal tanpa login). Kosong: endpoint cron
+  // menolak semua permintaan, jadi pengingat tagihan H-3 tidak berjalan.
+  CRON_SECRET: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || null)
+    .refine((v) => v === null || v.length >= 32, "Minimal 32 karakter. Buat dengan: openssl rand -base64 32"),
   WA_PENGELOLA: z
     .string()
     .trim()

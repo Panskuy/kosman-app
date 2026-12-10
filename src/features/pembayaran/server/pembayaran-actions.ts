@@ -13,6 +13,7 @@ import { cobaAmbilJatah, PESAN_TERLALU_SERING } from "@/server/rate-limit";
 import { hapusFile, simpanFile, validasiUpload } from "@/server/storage";
 import type { ActionResult } from "@/types/action-result";
 
+import { tautanTagihan } from "../pengingat";
 import { hariIniWib, labelPeriode } from "../periode";
 import {
   FORMAT_BUKTI,
@@ -117,6 +118,17 @@ export async function unggahBuktiBayar(_prev: ActionResult | null, formData: For
       await tx.pembayaran.create({
         data: { tagihanId: tagihan.id, nominal: tagihan.nominal, buktiPath: key },
         select: { id: true },
+      });
+
+      // Pengingat H-3 untuk tagihan ini tidak perlu tampil lagi setelah bukti dikirim.
+      await tx.notifikasi.updateMany({
+        where: {
+          userId: session.user.id,
+          tipe: "PENGINGAT_TAGIHAN",
+          tautan: tautanTagihan(tagihan.id),
+          dibacaPada: null,
+        },
+        data: { dibacaPada: new Date() },
       });
     });
   } catch (error) {

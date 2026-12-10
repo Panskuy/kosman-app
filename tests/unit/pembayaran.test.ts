@@ -17,6 +17,7 @@ import { terbitkanSchema, tolakSchema, uraiHalaman } from "@/features/pembayaran
 const tx = {
   tagihan: { updateMany: vi.fn() },
   pembayaran: { create: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
+  notifikasi: { updateMany: vi.fn() },
   kategoriKeuangan: { findUnique: vi.fn() },
   transaksiKeuangan: { create: vi.fn() },
 };
@@ -167,6 +168,20 @@ describe("unggahBuktiBayar (Penghuni)", () => {
     prismaMock.tagihan.findFirst.mockResolvedValue({ id: "t1", status, nominal: 900_000 });
     expect((await kirim()).ok).toBe(false);
     expect(simpanFile).not.toHaveBeenCalled();
+  });
+
+  it("bukti terkirim: pengingat H-3 tagihan ini ditutup, hanya milik penghuni yang login", async () => {
+    simpanFile.mockResolvedValue("privat/bukti-bayar/x.png");
+    expect((await kirim()).ok).toBe(true);
+    expect(tx.notifikasi.updateMany).toHaveBeenCalledWith({
+      where: {
+        userId: "user-penghuni-1",
+        tipe: "PENGINGAT_TAGIHAN",
+        tautan: "/penghuni/tagihan#tagihan-t1",
+        dibacaPada: null,
+      },
+      data: { dibacaPada: expect.any(Date) },
+    });
   });
 
   it("file yang isinya bukan gambar/PDF ditolak walau namanya .png", async () => {
