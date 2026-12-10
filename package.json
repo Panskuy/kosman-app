@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/salin-ocr.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/salin-ocr.mjs",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
@@ -21,6 +23,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "@tesseract.js-data/ind": "^1.0.0",
     "better-auth": "^1.7.30",
     "exceljs": "^4.4.0",
     "next": "15.5.29",
@@ -28,6 +31,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "server-only": "^0.0.1",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

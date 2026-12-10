@@ -1,10 +1,18 @@
-import type { JenisIdentitas } from "@prisma/client";
+import type { JenisIdentitas, JenisKelamin } from "@prisma/client";
 import { z } from "zod";
+
+import { buatAkunSchema } from "@/features/auth/schemas/pengguna-schema";
 
 export const JENIS_IDENTITAS = ["KTP", "KTM"] as const satisfies readonly JenisIdentitas[];
 export const JENIS_IDENTITAS_LABEL: Record<JenisIdentitas, string> = {
   KTP: "KTP",
   KTM: "KTM (Kartu Tanda Mahasiswa)",
+};
+
+export const JENIS_KELAMIN = ["LAKI_LAKI", "PEREMPUAN"] as const satisfies readonly JenisKelamin[];
+export const JENIS_KELAMIN_LABEL: Record<JenisKelamin, string> = {
+  LAKI_LAKI: "Laki-laki",
+  PEREMPUAN: "Perempuan",
 };
 
 /** Format file foto identitas. PDF diterima untuk hasil scan. */
@@ -55,6 +63,7 @@ export const penghuniIdSchema = idSchema;
 export const dataPenghuniSchema = z.object({
   noHp: noHp("Nomor HP wajib diisi"),
   jenisIdentitas: z.enum(JENIS_IDENTITAS, "Pilih jenis identitas"),
+  jenisKelamin: z.enum(JENIS_KELAMIN, "Pilih jenis kelamin"),
   kontakDaruratNama: z
     .string()
     .trim()
@@ -62,15 +71,36 @@ export const dataPenghuniSchema = z.object({
     .max(100, "Maksimal 100 karakter"),
   kontakDaruratHp: noHp("Nomor HP kontak darurat wajib diisi"),
   kontakDaruratHubungan: z
-    .string()
+    .string("Hubungan kontak darurat wajib diisi")
     .trim()
-    .max(50, "Maksimal 50 karakter")
-    .transform((v) => v || null),
+    .min(1, "Hubungan kontak darurat wajib diisi")
+    .max(50, "Maksimal 50 karakter"),
   tanggalMasuk: tanggal,
 });
 
+/**
+ * Pasangan sekamar. Aturan kos: satu kamar boleh diisi 2 orang hanya jika suami-istri;
+ * bukti nikah diperiksa langsung oleh pengelola, tidak diunggah. Yang disimpan: nama,
+ * nomor HP, jenis kelamin, dan KTP pasangan (file, divalidasi terpisah di action). Semua wajib.
+ */
+export const pasanganSchema = z.discriminatedUnion("ada", [
+  z.object({ ada: z.literal(false) }),
+  z.object({
+    ada: z.literal(true),
+    pasanganNama: z.string().trim().min(1, "Nama pasangan wajib diisi").max(100, "Maksimal 100 karakter"),
+    pasanganNoHp: noHp("Nomor HP pasangan wajib diisi"),
+    pasanganJenisKelamin: z.enum(JENIS_KELAMIN, "Pilih jenis kelamin pasangan"),
+  }),
+]);
+
+/**
+ * Penghuni baru: akun login dibuat sekaligus dengan data huniannya (alur: deal lewat WhatsApp,
+ * lalu pengelola mendaftarkan). Tidak ada akun penghuni tanpa data lengkap.
+ */
 export const tambahPenghuniSchema = dataPenghuniSchema.extend({
-  userId: z.string("Pilih akun penghuni").trim().min(1, "Pilih akun penghuni").max(40),
+  name: buatAkunSchema.shape.name,
+  email: buatAkunSchema.shape.email,
+  password: buatAkunSchema.shape.password,
   kamarId: z.string("Pilih kamar").trim().min(1, "Pilih kamar").max(40),
 });
 

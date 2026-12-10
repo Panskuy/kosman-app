@@ -9,7 +9,7 @@ import { PelatKamar } from "@/components/ui/PelatKamar";
 import { gayaTautan, gayaTautanKalimat } from "@/components/ui/tautan";
 import { roleHasPermission } from "@/config/permissions";
 import { AksiPenghuni } from "@/features/penghuni/components/AksiPenghuni";
-import { JENIS_IDENTITAS_LABEL } from "@/features/penghuni/schemas/penghuni-schema";
+import { JENIS_IDENTITAS_LABEL, JENIS_KELAMIN_LABEL } from "@/features/penghuni/schemas/penghuni-schema";
 import { ambilKamarTersedia, ambilPenghuni, type PenghuniDetail } from "@/features/penghuni/server/penghuni-queries";
 import { formatTanggal, tanggalHariIni } from "@/lib/format";
 import { requirePermission } from "@/server/auth/session";
@@ -50,19 +50,26 @@ function NoHp({ nomor }: { nomor: string }) {
   );
 }
 
-function FotoIdentitas({ penghuni }: { penghuni: PenghuniDetail }) {
-  const foto = penghuni.fotoIdentitas;
+function FotoIdentitas({
+  foto,
+  jenis,
+  nama,
+}: {
+  foto: PenghuniDetail["fotoIdentitas"];
+  jenis: string;
+  nama: string;
+}) {
   if (!foto) return <p className="text-sm text-redup">File identitas tidak ditemukan.</p>;
   if (foto.pdf) {
     return (
       <TombolUnduh
         url={foto.url}
-        label={`Unduh ${penghuni.jenisIdentitas} (PDF)`}
+        label={`Unduh ${jenis} ${nama} (PDF)`}
         className={buttonStyles({ variant: "secondary", className: "self-start" })}
       />
     );
   }
-  const judul = `Foto ${penghuni.jenisIdentitas} ${penghuni.user.name}`;
+  const judul = `Foto ${jenis} ${nama}`;
   return (
     <div className="flex max-w-md flex-col gap-1">
       <GaleriFoto judul={judul} foto={[{ url: foto.url, alt: judul }]} classNameFoto="aspect-[85.6/54]" />
@@ -96,7 +103,7 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
             <p className="mt-1 text-sm text-redup">
               {aktif
                 ? penghuni.kamar
-                  ? `Menempati kamar ${penghuni.kamar.nomor}`
+                  ? `Menempati kamar ${penghuni.kamar.nomor}${penghuni.pasanganNama ? " bersama pasangan" : ""}`
                   : "Belum menempati kamar"
                 : `Keluar ${formatTanggal(penghuni.tanggalKeluar!)}`}
             </p>
@@ -112,6 +119,27 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
       {disimpan === "1" && (
         <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
           Perubahan data disimpan.
+        </p>
+      )}
+
+      {/* Penghuni yang didaftarkan sebelum kolom jenis kelamin ada (CR-02). */}
+      {aktif && (!penghuni.jenisKelamin || (penghuni.pasanganNama && !penghuni.pasanganJenisKelamin)) && (
+        <p role="status" className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
+          {!penghuni.jenisKelamin && penghuni.pasanganNama && !penghuni.pasanganJenisKelamin
+            ? "Jenis kelamin penghuni ini dan pasangannya belum diisi."
+            : !penghuni.jenisKelamin
+              ? "Jenis kelamin penghuni ini belum diisi."
+              : "Jenis kelamin pasangan sekamar belum diisi."}{" "}
+          {bolehUbah ? (
+            <Link
+              href={`/admin/penghuni/${penghuni.id}/ubah`}
+              className="font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Lengkapi lewat Ubah data
+            </Link>
+          ) : (
+            "Minta pemilik melengkapinya."
+          )}
         </p>
       )}
 
@@ -135,8 +163,15 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
         </dl>
       </Bagian>
 
-      <Bagian judul="Kontak">
+      <Bagian judul="Data diri dan kontak">
         <dl className="grid gap-4 sm:grid-cols-2">
+          <Data label="Jenis kelamin">
+            {penghuni.jenisKelamin ? (
+              JENIS_KELAMIN_LABEL[penghuni.jenisKelamin]
+            ) : (
+              <span className="text-redup">Belum diisi</span>
+            )}
+          </Data>
           <Data label="Nomor HP">
             <NoHp nomor={penghuni.noHp} />
           </Data>
@@ -160,9 +195,40 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
         </dl>
       </Bagian>
 
+      {penghuni.pasanganNama && (
+        <Bagian judul="Pasangan sekamar">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Data label="Nama">{penghuni.pasanganNama}</Data>
+            <Data label="Jenis kelamin">
+              {penghuni.pasanganJenisKelamin ? (
+                JENIS_KELAMIN_LABEL[penghuni.pasanganJenisKelamin]
+              ) : (
+                <span className="text-redup">Belum diisi</span>
+              )}
+            </Data>
+            <Data label="Nomor HP">
+              {penghuni.pasanganNoHp ? <NoHp nomor={penghuni.pasanganNoHp} /> : <span className="text-redup">Tidak diisi</span>}
+            </Data>
+          </dl>
+        </Bagian>
+      )}
+
       {bolehLihatIdentitas && (
-        <Bagian judul={`Identitas: ${JENIS_IDENTITAS_LABEL[penghuni.jenisIdentitas]}`}>
-          <FotoIdentitas penghuni={penghuni} />
+        <Bagian judul="Identitas">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <h3 className="font-semibold">
+                {JENIS_IDENTITAS_LABEL[penghuni.jenisIdentitas]} {penghuni.user.name}
+              </h3>
+              <FotoIdentitas foto={penghuni.fotoIdentitas} jenis={penghuni.jenisIdentitas} nama={penghuni.user.name} />
+            </div>
+            {penghuni.pasanganNama && (
+              <div className="flex flex-col gap-2">
+                <h3 className="font-semibold">KTP {penghuni.pasanganNama} (pasangan)</h3>
+                <FotoIdentitas foto={penghuni.fotoPasangan} jenis="KTP" nama={penghuni.pasanganNama} />
+              </div>
+            )}
+          </div>
         </Bagian>
       )}
 

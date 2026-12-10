@@ -13,6 +13,8 @@ import { transaksi } from "@/server/db/transaksi";
 import { log } from "@/server/log";
 import { cobaAmbilJatah, PESAN_TERLALU_SERING } from "@/server/rate-limit";
 import { hapusFile, simpanFile, validasiUpload } from "@/server/storage";
+import type { EkstensiFile } from "@/server/storage/tipe-file";
+import { batalkanAkunLogin, buatAkunLogin } from "@/features/auth/server/akun";
 import type { ActionResult } from "@/types/action-result";
 
 import {
@@ -20,6 +22,7 @@ import {
   FORMAT_IDENTITAS,
   hariJatuhTempoDari,
   keluarkanSchema,
+  pasanganSchema,
   penghuniIdSchema,
   pindahKamarSchema,
   tambahPenghuniSchema,
@@ -44,6 +47,7 @@ function bacaDataPenghuni(formData: FormData) {
   return {
     noHp: formData.get("noHp"),
     jenisIdentitas: formData.get("jenisIdentitas"),
+    jenisKelamin: formData.get("jenisKelamin"),
     kontakDaruratNama: formData.get("kontakDaruratNama"),
     kontakDaruratHp: formData.get("kontakDaruratHp"),
     kontakDaruratHubungan: formData.get("kontakDaruratHubungan") ?? "",
@@ -51,9 +55,30 @@ function bacaDataPenghuni(formData: FormData) {
   };
 }
 
+/** Bagian "Tinggal bersama pasangan" di form. Tanpa centang, isian pasangan diabaikan. */
+function bacaPasangan(formData: FormData) {
+  return pasanganSchema.safeParse({
+    ada: formData.get("adaPasangan") === "1",
+    pasanganNama: formData.get("pasanganNama") ?? "",
+    pasanganNoHp: formData.get("pasanganNoHp") ?? "",
+    pasanganJenisKelamin: formData.get("pasanganJenisKelamin") ?? undefined,
+  });
+}
+
 /** File dianggap tidak diisi jika input file dikosongkan. */
 function adaFile(v: FormDataEntryValue | null) {
   return v instanceof File && v.size > 0;
+}
+
+function simpanIdentitas(upload: { bytes: Uint8Array; ext: EkstensiFile }) {
+  return simpanFile({ bytes: upload.bytes, ext: upload.ext, visibilitas: "privat", folder: "identitas" });
+}
+
+/** Hapus file identitas yang tidak lagi dipakai; gagal hapus cukup dicatat. */
+async function buangIdentitas(keys: (string | null | undefined)[], penghuniId?: string) {
+  for (const key of keys) {
+    if (key) await hapusFile(key).catch((e) => log.error("hapus file identitas gagal", e, { penghuniId }));
+  }
 }
 
 /**
@@ -85,37 +110,75 @@ function pesanError(error: unknown, konteks: string): string {
 
 // ---------------------------------------------------------------------------
 
-export async function tambahPenghuni(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const session = await requirePermission({ penghuni: ["create"] });
+/** Data login penghuni baru, ditampilkan sekali ke pengelola untuk diteruskan ke penghuni. */
+export type AkunPenghuniBaru = { id: string; email: string };
+
+/**
+ * Daftarkan penghuni baru: akun login dan data hunian dibuat dalam satu langkah, setelah calon penghuni
+ * sepakat dengan pengelola lewat WhatsApp. Semua isian wajib, sehingga tidak ada akun penghuni tanpa data.
+ * Urutan: simpan file KTP, buat akun, lalu tempati kamar + simpan data dalam satu transaksi.
+ * Jika langkah terakhir gagal, akun dan file KTP dibatalkan lagi.
+ */
+export async function tambahPenghuni(
+  _prev: ActionResult<AkunPenghuniBaru> | null,
+  formData: FormData,
+): Promise<ActionResult<AkunPenghuniBaru>> {
+  const session = await requirePermission({ penghuni: ["create"], user: ["create"] });
   if (!cobaAmbilJatah("upload", session.user.id)) return { ok: false, error: PESAN_TERLALU_SERING };
 
   const parsed = tambahPenghuniSchema.safeParse({
     ...bacaDataPenghuni(formData),
-    userId: formData.get("userId"),
+    name: formData.get("name"),
+    email: formData.get("email"),
+    password: formData.get("password"),
     kamarId: formData.get("kamarId"),
   });
+  const pasangan = bacaPasangan(formData);
   const upload = await validasiUpload(formData.get("fotoIdentitas"), FORMAT_IDENTITAS);
+  const uploadPasangan =
+    pasangan.success && pasangan.data.ada ? await validasiUpload(formData.get("fotoPasangan"), FORMAT_IDENTITAS) : null;
 
-  if (!parsed.success || !upload.ok) {
-    const fieldErrors = parsed.success ? {} : z.flattenError(parsed.error).fieldErrors;
+  if (!parsed.success || !pasangan.success || !upload.ok || (uploadPasangan && !uploadPasangan.ok)) {
     return {
       ok: false,
       error: GAGAL_VALIDASI,
-      fieldErrors: { ...fieldErrors, ...(upload.ok ? {} : { fotoIdentitas: [upload.error] }) },
+      fieldErrors: {
+        ...(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors),
+        ...(pasangan.success ? {} : z.flattenError(pasangan.error).fieldErrors),
+        ...(upload.ok ? {} : { fotoIdentitas: [upload.error] }),
+        ...(uploadPasangan && !uploadPasangan.ok ? { fotoPasangan: [uploadPasangan.error] } : {}),
+      },
     };
   }
-  const { userId, kamarId, tanggalMasuk, ...data } = parsed.data;
+  const { name, email, password, kamarId, tanggalMasuk, ...data } = parsed.data;
 
-  // userId datang dari form: pastikan benar akun penghuni yang aktif dan belum punya data.
-  const akun = await prisma.user.findFirst({
-    where: { id: userId, role: "penghuni", penghuni: null, NOT: { banned: true } },
+  // Cek awal agar akun tidak dibuat untuk kamar yang sudah terisi. Penentu tetap tempatiKamar di transaksi.
+  const kamar = await prisma.kamar.findFirst({
+    where: { id: kamarId, status: { in: ["KOSONG", "TERBOOKING"] }, penghuni: { is: null } },
     select: { id: true },
   });
-  if (!akun) {
-    return { ok: false, error: GAGAL_VALIDASI, fieldErrors: { userId: ["Akun tidak tersedia, pilih akun lain"] } };
+  if (!kamar) return { ok: false, error: KAMAR_TIDAK_TERSEDIA, fieldErrors: { kamarId: [KAMAR_TIDAK_TERSEDIA] } };
+
+  const key = await simpanIdentitas(upload);
+  const keyPasangan = uploadPasangan?.ok ? await simpanIdentitas(uploadPasangan) : null;
+
+  const akun = await buatAkunLogin({ name, email, password, role: "penghuni" });
+  if (!akun.ok) {
+    await buangIdentitas([key, keyPasangan]);
+    return akun.emailDipakai
+      ? { ok: false, error: GAGAL_VALIDASI, fieldErrors: { email: ["Email sudah dipakai akun lain"] } }
+      : { ok: false, error: "Gagal membuat akun. Coba lagi." };
   }
 
-  const key = await simpanFile({ bytes: upload.bytes, ext: upload.ext, visibilitas: "privat", folder: "identitas" });
+  const dataPasangan =
+    pasangan.data.ada && keyPasangan
+      ? {
+          pasanganNama: pasangan.data.pasanganNama,
+          pasanganNoHp: pasangan.data.pasanganNoHp,
+          pasanganJenisKelamin: pasangan.data.pasanganJenisKelamin,
+          pasanganFotoIdentitasPath: keyPasangan,
+        }
+      : {};
 
   let id: string;
   try {
@@ -127,6 +190,7 @@ export async function tambahPenghuni(_prev: ActionResult | null, formData: FormD
           tanggalMasuk,
           hariJatuhTempo: hariJatuhTempoDari(tanggalMasuk),
           fotoIdentitasPath: key,
+          ...dataPasangan,
           userId: akun.id,
           kamarId,
         },
@@ -135,7 +199,9 @@ export async function tambahPenghuni(_prev: ActionResult | null, formData: FormD
       return penghuni.id;
     });
   } catch (error) {
-    await hapusFile(key); // file KTP tidak boleh tertinggal tanpa data
+    // Akun dan file KTP tidak boleh tertinggal tanpa data hunian.
+    await buangIdentitas([key, keyPasangan]);
+    await batalkanAkunLogin(akun.id);
     const pesan = pesanError(error, "tambahPenghuni gagal");
     return error instanceof Gagal
       ? { ok: false, error: pesan, fieldErrors: { kamarId: [pesan] } }
@@ -143,7 +209,9 @@ export async function tambahPenghuni(_prev: ActionResult | null, formData: FormD
   }
 
   segarkan(id);
-  redirect(`/admin/penghuni/${id}`);
+  revalidatePath("/admin/pengguna");
+  log.info("penghuni baru didaftarkan", { penghuniId: id, kamarId });
+  return { ok: true, data: { id, email } };
 }
 
 export async function ubahPenghuni(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -153,54 +221,75 @@ export async function ubahPenghuni(_prev: ActionResult | null, formData: FormDat
   if (!penghuniId.success) return { ok: false, error: "Permintaan tidak valid." };
 
   const parsed = dataPenghuniSchema.safeParse(bacaDataPenghuni(formData));
+  const pasangan = bacaPasangan(formData);
   // Foto identitas opsional saat mengubah: kosong = pakai foto lama.
   const fileBaru = formData.get("fotoIdentitas");
-  if (adaFile(fileBaru) && !cobaAmbilJatah("upload", session.user.id)) {
+  const filePasangan = pasangan.success && pasangan.data.ada ? formData.get("fotoPasangan") : null;
+  if ((adaFile(fileBaru) || adaFile(filePasangan)) && !cobaAmbilJatah("upload", session.user.id)) {
     return { ok: false, error: PESAN_TERLALU_SERING };
   }
   const upload = adaFile(fileBaru) ? await validasiUpload(fileBaru, FORMAT_IDENTITAS) : null;
+  const uploadPasangan = adaFile(filePasangan) ? await validasiUpload(filePasangan, FORMAT_IDENTITAS) : null;
 
-  if (!parsed.success || (upload && !upload.ok)) {
-    const fieldErrors = parsed.success ? {} : z.flattenError(parsed.error).fieldErrors;
+  if (!parsed.success || !pasangan.success || (upload && !upload.ok) || (uploadPasangan && !uploadPasangan.ok)) {
     return {
       ok: false,
       error: GAGAL_VALIDASI,
-      fieldErrors: { ...fieldErrors, ...(upload && !upload.ok ? { fotoIdentitas: [upload.error] } : {}) },
+      fieldErrors: {
+        ...(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors),
+        ...(pasangan.success ? {} : z.flattenError(pasangan.error).fieldErrors),
+        ...(upload && !upload.ok ? { fotoIdentitas: [upload.error] } : {}),
+        ...(uploadPasangan && !uploadPasangan.ok ? { fotoPasangan: [uploadPasangan.error] } : {}),
+      },
     };
   }
 
   const lama = await prisma.penghuni.findUnique({
     where: { id: penghuniId.data },
-    select: { id: true, fotoIdentitasPath: true, tanggalKeluar: true },
+    select: { id: true, fotoIdentitasPath: true, pasanganFotoIdentitasPath: true, tanggalKeluar: true },
   });
   if (!lama) return { ok: false, error: "Data penghuni tidak ditemukan." };
+  const ktpPasanganLama = lama.pasanganFotoIdentitasPath ?? null;
 
   const { tanggalMasuk, ...data } = parsed.data;
   if (lama.tanggalKeluar && tanggalMasuk > lama.tanggalKeluar) {
     return { ok: false, error: GAGAL_VALIDASI, fieldErrors: { tanggalMasuk: ["Tanggal masuk setelah tanggal keluar"] } };
   }
+  // KTP pasangan boleh dikosongkan saat mengubah hanya jika sudah pernah diunggah.
+  if (pasangan.data.ada && !uploadPasangan && !ktpPasanganLama) {
+    return { ok: false, error: GAGAL_VALIDASI, fieldErrors: { fotoPasangan: ["Unggah KTP pasangan."] } };
+  }
 
-  const keyBaru = upload?.ok
-    ? await simpanFile({ bytes: upload.bytes, ext: upload.ext, visibilitas: "privat", folder: "identitas" })
-    : null;
+  const keyBaru = upload?.ok ? await simpanIdentitas(upload) : null;
+  const keyPasanganBaru = uploadPasangan?.ok ? await simpanIdentitas(uploadPasangan) : null;
+  const dataPasangan = pasangan.data.ada
+    ? {
+        pasanganNama: pasangan.data.pasanganNama,
+        pasanganNoHp: pasangan.data.pasanganNoHp,
+        pasanganJenisKelamin: pasangan.data.pasanganJenisKelamin,
+        ...(keyPasanganBaru ? { pasanganFotoIdentitasPath: keyPasanganBaru } : {}),
+      }
+    : { pasanganNama: null, pasanganNoHp: null, pasanganJenisKelamin: null, pasanganFotoIdentitasPath: null };
 
   try {
     await prisma.penghuni.update({
       where: { id: lama.id },
       data: {
         ...data,
+        ...dataPasangan,
         tanggalMasuk,
         hariJatuhTempo: hariJatuhTempoDari(tanggalMasuk),
         ...(keyBaru ? { fotoIdentitasPath: keyBaru } : {}),
       },
     });
   } catch (error) {
-    if (keyBaru) await hapusFile(keyBaru);
+    await buangIdentitas([keyBaru, keyPasanganBaru], lama.id);
     return { ok: false, error: pesanError(error, "ubahPenghuni gagal") };
   }
 
-  // Foto lama dihapus hanya setelah data menunjuk ke foto baru.
-  if (keyBaru) await hapusFile(lama.fotoIdentitasPath).catch((e) => log.error("hapus identitas lama gagal", e, { penghuniId: lama.id }));
+  // File lama dihapus hanya setelah data menunjuk ke file baru (atau pasangan dihapus dari data).
+  const pasanganDiganti = Boolean(keyPasanganBaru) || !pasangan.data.ada;
+  await buangIdentitas([keyBaru ? lama.fotoIdentitasPath : null, pasanganDiganti ? ktpPasanganLama : null], lama.id);
 
   segarkan(lama.id);
   redirect(`/admin/penghuni/${lama.id}?disimpan=1`);
@@ -277,12 +366,17 @@ export async function hapusPenghuni(_prev: ActionResult | null, formData: FormDa
   const penghuniId = penghuniIdSchema.safeParse(formData.get("penghuniId"));
   if (!penghuniId.success) return { ok: false, error: "Permintaan tidak valid." };
 
-  let fotoIdentitasPath: string;
+  let fileIdentitas: (string | null)[];
   try {
-    fotoIdentitasPath = await transaksi(async (tx) => {
+    fileIdentitas = await transaksi(async (tx) => {
       const penghuni = await tx.penghuni.findUnique({
         where: { id: penghuniId.data },
-        select: { kamarId: true, fotoIdentitasPath: true, _count: { select: { tagihan: true } } },
+        select: {
+          kamarId: true,
+          fotoIdentitasPath: true,
+          pasanganFotoIdentitasPath: true,
+          _count: { select: { tagihan: true } },
+        },
       });
       if (!penghuni) throw new Gagal("Data penghuni tidak ditemukan.");
       // Tagihan adalah catatan keuangan; jangan sampai hilang konteksnya.
@@ -291,14 +385,14 @@ export async function hapusPenghuni(_prev: ActionResult | null, formData: FormDa
       }
       await tx.penghuni.delete({ where: { id: penghuniId.data } });
       if (penghuni.kamarId) await kosongkanKamar(tx, penghuni.kamarId);
-      return penghuni.fotoIdentitasPath;
+      return [penghuni.fotoIdentitasPath, penghuni.pasanganFotoIdentitasPath];
     });
   } catch (error) {
     return { ok: false, error: pesanError(error, "hapusPenghuni gagal") };
   }
 
-  // Data pribadi: file KTP ikut dihapus setelah datanya terhapus.
-  await hapusFile(fotoIdentitasPath).catch((e) => log.error("hapus file identitas gagal", e, { penghuniId: penghuniId.data }));
+  // Data pribadi: file KTP penghuni dan pasangannya ikut dihapus setelah datanya terhapus.
+  await buangIdentitas(fileIdentitas, penghuniId.data);
 
   segarkan();
   redirect("/admin/penghuni");

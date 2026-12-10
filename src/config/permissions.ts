@@ -9,7 +9,8 @@ import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 export const statement = {
   ...defaultStatements, // user & session: kelola akun (plugin admin)
   kamar: ["create", "update", "delete", "update-status"],
-  penghuni: ["create", "read", "update", "delete", "read-identitas"],
+  // read-own = data hunian milik sendiri (halaman Profil penghuni), tanpa foto identitas
+  penghuni: ["create", "read", "update", "delete", "read-identitas", "read-own"],
   booking: ["read", "approve"],
   // create = terbitkan tagihan bulanan; read-riwayat = riwayat pembayaran beserta bukti transfer
   tagihan: ["create", "read-all", "read-riwayat", "read-own", "pay", "verify"],
@@ -46,6 +47,7 @@ export const penjaga = ac.newRole({
 });
 
 export const penghuni = ac.newRole({
+  penghuni: ["read-own"],
   tagihan: ["read-own", "pay"],
   komplain: ["create"],
   pengumuman: ["read"],

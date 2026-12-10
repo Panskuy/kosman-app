@@ -6,15 +6,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const tx = {
   kamar: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
-  penghuni: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn() },
+  penghuni: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn(), delete: vi.fn() },
 };
 const prismaMock = {
   $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
-  user: { findFirst: vi.fn() },
+  kamar: { findFirst: vi.fn() },
+  penghuni: { findUnique: vi.fn(), update: vi.fn() },
 };
 const requirePermission = vi.fn();
 const simpanFile = vi.fn();
 const hapusFile = vi.fn();
+const buatAkunLogin = vi.fn();
+const batalkanAkunLogin = vi.fn();
 
 vi.mock("@/server/auth/session", () => ({ requirePermission: (p: unknown) => requirePermission(p) }));
 vi.mock("@/server/db/prisma", () => ({ prisma: prismaMock }));
@@ -24,6 +27,10 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT ${url}`);
   },
 }));
+vi.mock("@/features/auth/server/akun", () => ({
+  buatAkunLogin: (d: unknown) => buatAkunLogin(d),
+  batalkanAkunLogin: (id: string) => batalkanAkunLogin(id),
+}));
 vi.mock("@/server/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/storage")>()),
   simpanFile: (o: unknown) => simpanFile(o),
@@ -31,7 +38,7 @@ vi.mock("@/server/storage", async (importOriginal) => ({
 }));
 
 const { ubahStatusKamar, hapusKamar } = await import("@/features/kamar/server/kamar-actions");
-const { tambahPenghuni, pindahKamar, keluarkanPenghuni } = await import(
+const { tambahPenghuni, ubahPenghuni, hapusPenghuni, pindahKamar, keluarkanPenghuni } = await import(
   "@/features/penghuni/server/penghuni-actions"
 );
 
@@ -43,8 +50,11 @@ function form(data: Record<string, string | File>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  simpanFile.mockReset(); // antrean mockResolvedValueOnce tidak ikut dibersihkan clearAllMocks
   requirePermission.mockResolvedValue({ user: { id: "pemilik-1" }, role: "pemilik" });
   hapusFile.mockResolvedValue(undefined);
+  buatAkunLogin.mockResolvedValue({ ok: true, id: "u1" });
+  prismaMock.kamar.findFirst.mockResolvedValue({ id: "k1" });
 });
 
 // ---------------------------------------------------------------------------
@@ -124,53 +134,102 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-const formPenghuni = () =>
+const formPenghuni = (tambahan: Record<string, string | File> = {}) =>
   form({
-    userId: "u1",
+    name: "Budi Santoso",
+    email: "budi@contoh.com",
+    password: "rahasia-123",
     kamarId: "k1",
     noHp: "081234567890",
     jenisIdentitas: "KTP",
+    jenisKelamin: "LAKI_LAKI",
     kontakDaruratNama: "Ibu",
     kontakDaruratHp: "081311112222",
+    kontakDaruratHubungan: "Orang tua",
     tanggalMasuk: "2026-12-30",
     fotoIdentitas: new File([PNG], "ktp.png"),
+    ...tambahan,
   });
 
-describe("tambahPenghuni", () => {
-  it("akun yang bukan penghuni / sudah punya data ditolak, file KTP tidak disimpan", async () => {
-    prismaMock.user.findFirst.mockResolvedValue(null);
+describe("tambahPenghuni: akun dan data hunian dibuat sekaligus", () => {
+  it("memeriksa izin membuat penghuni dan membuat akun", async () => {
+    requirePermission.mockRejectedValue(new Error("FORBIDDEN"));
+    await expect(tambahPenghuni(null, formPenghuni())).rejects.toThrow("FORBIDDEN");
+    expect(requirePermission).toHaveBeenCalledWith({ penghuni: ["create"], user: ["create"] });
+    expect(buatAkunLogin).not.toHaveBeenCalled();
+  });
+
+  it.each(["name", "email", "password", "kontakDaruratHubungan", "noHp", "kontakDaruratNama"])(
+    "isian %s kosong: ditolak, tidak ada akun maupun file yang dibuat",
+    async (field) => {
+      const r = await tambahPenghuni(null, formPenghuni({ [field]: "" }));
+      expect(r).toMatchObject({ ok: false, fieldErrors: { [field]: expect.any(Array) } });
+      expect(buatAkunLogin).not.toHaveBeenCalled();
+      expect(simpanFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it("tanpa foto identitas ditolak", async () => {
+    const r = await tambahPenghuni(null, formPenghuni({ fotoIdentitas: new File([], "") }));
+    expect(r).toMatchObject({ ok: false, fieldErrors: { fotoIdentitas: expect.any(Array) } });
+    expect(buatAkunLogin).not.toHaveBeenCalled();
+  });
+
+  it("kamar sudah terisi: ditolak sebelum akun dibuat", async () => {
+    prismaMock.kamar.findFirst.mockResolvedValue(null);
     const r = await tambahPenghuni(null, formPenghuni());
-    expect(r).toMatchObject({ ok: false, fieldErrors: { userId: expect.any(Array) } });
+    expect(r).toMatchObject({ ok: false, fieldErrors: { kamarId: expect.any(Array) } });
+    expect(buatAkunLogin).not.toHaveBeenCalled();
     expect(simpanFile).not.toHaveBeenCalled();
   });
 
-  it("kamar yang sudah ditempati: data batal dan file KTP dihapus lagi", async () => {
-    prismaMock.user.findFirst.mockResolvedValue({ id: "u1" });
+  it("email sudah dipakai: file KTP dihapus lagi, pesan di isian email", async () => {
+    simpanFile.mockResolvedValue("privat/identitas/abc.png");
+    buatAkunLogin.mockResolvedValue({ ok: false, emailDipakai: true });
+    const r = await tambahPenghuni(null, formPenghuni());
+    expect(r).toMatchObject({ ok: false, fieldErrors: { email: expect.any(Array) } });
+    expect(hapusFile).toHaveBeenCalledWith("privat/identitas/abc.png");
+    expect(tx.penghuni.create).not.toHaveBeenCalled();
+  });
+
+  it("kamar keburu ditempati saat menyimpan: akun dibatalkan dan file KTP dihapus", async () => {
     simpanFile.mockResolvedValue("privat/identitas/abc.png");
     tx.kamar.updateMany.mockResolvedValue({ count: 0 });
 
     const r = await tambahPenghuni(null, formPenghuni());
     expect(r).toMatchObject({ ok: false, fieldErrors: { kamarId: expect.any(Array) } });
-    expect(tx.penghuni.create).not.toHaveBeenCalled();
+    expect(batalkanAkunLogin).toHaveBeenCalledWith("u1");
     expect(hapusFile).toHaveBeenCalledWith("privat/identitas/abc.png");
   });
 
-  it("berhasil: kamar jadi TERISI, jatuh tempo dari tanggal masuk, file disimpan privat", async () => {
-    prismaMock.user.findFirst.mockResolvedValue({ id: "u1" });
+  it("berhasil: akun role penghuni, kamar jadi TERISI, data login dikembalikan untuk diteruskan", async () => {
     simpanFile.mockResolvedValue("privat/identitas/abc.png");
     tx.kamar.updateMany.mockResolvedValue({ count: 1 });
     tx.penghuni.create.mockResolvedValue({ id: "p1" });
 
-    await expect(tambahPenghuni(null, formPenghuni())).rejects.toThrow("REDIRECT /admin/penghuni/p1");
+    const r = await tambahPenghuni(null, formPenghuni());
+    expect(r).toEqual({ ok: true, data: { id: "p1", email: "budi@contoh.com" } });
+    expect(buatAkunLogin).toHaveBeenCalledWith({
+      name: "Budi Santoso",
+      email: "budi@contoh.com",
+      password: "rahasia-123",
+      role: "penghuni",
+    });
     expect(simpanFile).toHaveBeenCalledWith(expect.objectContaining({ visibilitas: "privat", folder: "identitas" }));
     expect(tx.kamar.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { status: "TERISI" }, where: expect.objectContaining({ id: "k1" }) }),
     );
     expect(tx.penghuni.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ hariJatuhTempo: 28, fotoIdentitasPath: "privat/identitas/abc.png" }),
+        data: expect.objectContaining({
+          userId: "u1",
+          hariJatuhTempo: 28,
+          kontakDaruratHubungan: "Orang tua",
+          fotoIdentitasPath: "privat/identitas/abc.png",
+        }),
       }),
     );
+    expect(batalkanAkunLogin).not.toHaveBeenCalled();
     expect(hapusFile).not.toHaveBeenCalled();
   });
 });
@@ -226,5 +285,147 @@ describe("keluarkanPenghuni", () => {
   it("tidak bisa dikeluarkan dua kali", async () => {
     tx.penghuni.findUnique.mockResolvedValue({ kamarId: null, tanggalMasuk: masuk, tanggalKeluar: masuk });
     expect((await keluarkanPenghuni(null, form({ penghuniId: "p1", tanggalKeluar: "2026-12-09" }))).ok).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Pasangan suami/istri sekamar: tanpa akun, tapi nama dan KTP wajib tercatat.
+
+function tanpa<T extends object>(obj: T, kunci: keyof T) {
+  return Object.fromEntries(Object.entries(obj).filter(([k]) => k !== kunci)) as Record<string, string | File>;
+}
+
+const KTP_PASANGAN = {
+  adaPasangan: "1",
+  pasanganNama: "Siti",
+  pasanganNoHp: "0812-9999-0000",
+  pasanganJenisKelamin: "PEREMPUAN",
+  fotoPasangan: new File([PNG], "ktp2.png"),
+};
+
+describe("tambahPenghuni dengan pasangan", () => {
+  beforeEach(() => {
+    simpanFile.mockResolvedValueOnce("privat/identitas/ktp1.png").mockResolvedValueOnce("privat/identitas/ktp2.png");
+  });
+
+  it("dua KTP disimpan privat, data pasangan ikut tercatat", async () => {
+    tx.kamar.updateMany.mockResolvedValue({ count: 1 });
+    tx.penghuni.create.mockResolvedValue({ id: "p1" });
+
+    expect((await tambahPenghuni(null, formPenghuni(KTP_PASANGAN))).ok).toBe(true);
+    expect(simpanFile).toHaveBeenCalledTimes(2);
+    expect(tx.penghuni.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          fotoIdentitasPath: "privat/identitas/ktp1.png",
+          pasanganNama: "Siti",
+          pasanganNoHp: "081299990000",
+          pasanganJenisKelamin: "PEREMPUAN",
+          pasanganFotoIdentitasPath: "privat/identitas/ktp2.png",
+        }),
+      }),
+    );
+  });
+
+  it("pasangan tanpa KTP ditolak sebelum file apa pun disimpan", async () => {
+    const r = await tambahPenghuni(null, formPenghuni({ ...KTP_PASANGAN, fotoPasangan: new File([], "") }));
+    expect(r).toMatchObject({ ok: false, fieldErrors: { fotoPasangan: expect.any(Array) } });
+    expect(simpanFile).not.toHaveBeenCalled();
+  });
+
+  it.each(["pasanganNama", "pasanganNoHp", "pasanganJenisKelamin"])("pasangan tanpa %s ditolak", async (field) => {
+    const r = await tambahPenghuni(null, formPenghuni({ ...KTP_PASANGAN, [field]: " " }));
+    expect(r).toMatchObject({ ok: false, fieldErrors: { [field]: expect.any(Array) } });
+    expect(buatAkunLogin).not.toHaveBeenCalled();
+  });
+
+  it("kamar ternyata sudah ditempati: kedua file KTP dihapus dan akun dibatalkan", async () => {
+    tx.kamar.updateMany.mockResolvedValue({ count: 0 });
+    const r = await tambahPenghuni(null, formPenghuni(KTP_PASANGAN));
+    expect(r.ok).toBe(false);
+    expect(batalkanAkunLogin).toHaveBeenCalledWith("u1");
+    expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp1.png");
+    expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp2.png");
+  });
+
+  it("isian pasangan tanpa centang diabaikan", async () => {
+    tx.kamar.updateMany.mockResolvedValue({ count: 1 });
+    tx.penghuni.create.mockResolvedValue({ id: "p1" });
+    const tanpaCentang = tanpa(KTP_PASANGAN, "adaPasangan");
+
+    expect((await tambahPenghuni(null, formPenghuni(tanpaCentang))).ok).toBe(true);
+    expect(simpanFile).toHaveBeenCalledTimes(1);
+    expect(tx.penghuni.create.mock.calls[0][0].data).not.toHaveProperty("pasanganNama");
+  });
+});
+
+describe("ubahPenghuni: data pasangan", () => {
+  const formUbah = (tambahan: Record<string, string | File> = {}) => {
+    const fd = formPenghuni(tambahan);
+    fd.delete("fotoIdentitas");
+    fd.set("penghuniId", "p1");
+    return fd;
+  };
+  const lama = (ktpPasangan: string | null) =>
+    prismaMock.penghuni.findUnique.mockResolvedValue({
+      id: "p1",
+      fotoIdentitasPath: "privat/identitas/ktp1.png",
+      pasanganFotoIdentitasPath: ktpPasangan,
+      tanggalKeluar: null,
+    });
+
+  it("centang dilepas: data pasangan dikosongkan dan KTP-nya dihapus", async () => {
+    lama("privat/identitas/ktp2.png");
+    await expect(ubahPenghuni(null, formUbah())).rejects.toThrow("REDIRECT /admin/penghuni/p1?disimpan=1");
+    expect(prismaMock.penghuni.update.mock.calls[0][0].data).toMatchObject({
+      pasanganNama: null,
+      pasanganNoHp: null,
+      pasanganJenisKelamin: null,
+      pasanganFotoIdentitasPath: null,
+    });
+    expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp2.png");
+    expect(hapusFile).not.toHaveBeenCalledWith("privat/identitas/ktp1.png");
+  });
+
+  it("pasangan sudah punya KTP: boleh simpan tanpa unggah ulang, file lama tetap", async () => {
+    lama("privat/identitas/ktp2.png");
+    const tanpaFile = tanpa(KTP_PASANGAN, "fotoPasangan");
+    await expect(ubahPenghuni(null, formUbah(tanpaFile))).rejects.toThrow("REDIRECT");
+    const data = prismaMock.penghuni.update.mock.calls[0][0].data;
+    expect(data).toMatchObject({ pasanganNama: "Siti" });
+    expect(data).not.toHaveProperty("pasanganFotoIdentitasPath");
+    expect(hapusFile).not.toHaveBeenCalled();
+  });
+
+  it("pasangan baru tanpa KTP ditolak", async () => {
+    lama(null);
+    const tanpaFile = tanpa(KTP_PASANGAN, "fotoPasangan");
+    const r = await ubahPenghuni(null, formUbah(tanpaFile));
+    expect(r).toMatchObject({ ok: false, fieldErrors: { fotoPasangan: expect.any(Array) } });
+    expect(prismaMock.penghuni.update).not.toHaveBeenCalled();
+  });
+
+  it("KTP pasangan diganti: file baru dipakai, file lama dihapus setelahnya", async () => {
+    lama("privat/identitas/ktp2.png");
+    simpanFile.mockResolvedValue("privat/identitas/ktp3.png");
+    await expect(ubahPenghuni(null, formUbah(KTP_PASANGAN))).rejects.toThrow("REDIRECT");
+    expect(prismaMock.penghuni.update.mock.calls[0][0].data).toMatchObject({
+      pasanganFotoIdentitasPath: "privat/identitas/ktp3.png",
+    });
+    expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp2.png");
+  });
+});
+
+describe("hapusPenghuni", () => {
+  it("KTP penghuni dan KTP pasangan ikut dihapus", async () => {
+    tx.penghuni.findUnique.mockResolvedValue({
+      kamarId: "k1",
+      fotoIdentitasPath: "privat/identitas/ktp1.png",
+      pasanganFotoIdentitasPath: "privat/identitas/ktp2.png",
+      _count: { tagihan: 0 },
+    });
+    await expect(hapusPenghuni(null, form({ penghuniId: "p1" }))).rejects.toThrow("REDIRECT /admin/penghuni");
+    expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp1.png");
+    expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp2.png");
   });
 });

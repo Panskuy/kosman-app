@@ -27,6 +27,7 @@ export async function ambilDaftarPenghuni(filter: FilterPenghuni, halamanDiminta
       tanggalMasuk: true,
       tanggalKeluar: true,
       hariJatuhTempo: true,
+      pasanganNama: true,
       user: { select: { name: true, banned: true } },
       kamar: { select: { id: true, nomor: true, slug: true } },
     },
@@ -51,6 +52,12 @@ export async function hitungPenghuni() {
   return { aktif, keluar };
 }
 
+/** URL file identitas privat; null jika path tidak diambil (bukan Pemilik) atau tidak sah. */
+function infoFileIdentitas(path: string | null | undefined) {
+  const key = path ? uraikanKey(path) : null;
+  return key && path ? { url: urlFile(path), pdf: key.ext === "pdf" } : null;
+}
+
 /**
  * Detail penghuni. Foto identitas HANYA ikut jika pemanggil punya izin read-identitas (Pemilik);
  * untuk Penjaga, path file bahkan tidak diambil dari database.
@@ -65,7 +72,12 @@ export async function ambilPenghuni(id: string) {
       id: true,
       noHp: true,
       jenisIdentitas: true,
+      jenisKelamin: true,
       fotoIdentitasPath: bolehLihatIdentitas,
+      pasanganNama: true,
+      pasanganNoHp: true,
+      pasanganJenisKelamin: true,
+      pasanganFotoIdentitasPath: bolehLihatIdentitas,
       kontakDaruratNama: true,
       kontakDaruratHp: true,
       kontakDaruratHubungan: true,
@@ -79,12 +91,12 @@ export async function ambilPenghuni(id: string) {
   });
   if (!penghuni) return null;
 
-  const { fotoIdentitasPath, _count, ...data } = penghuni;
-  const key = fotoIdentitasPath ? uraikanKey(fotoIdentitasPath) : null;
+  const { fotoIdentitasPath, pasanganFotoIdentitasPath, _count, ...data } = penghuni;
   return {
     ...data,
     jumlahTagihan: _count.tagihan,
-    fotoIdentitas: key && fotoIdentitasPath ? { url: urlFile(fotoIdentitasPath), pdf: key.ext === "pdf" } : null,
+    fotoIdentitas: infoFileIdentitas(fotoIdentitasPath),
+    fotoPasangan: infoFileIdentitas(pasanganFotoIdentitasPath),
   };
 }
 
@@ -115,3 +127,30 @@ export async function ambilKamarTersedia() {
 }
 
 export type KamarTersedia = Awaited<ReturnType<typeof ambilKamarTersedia>>[number];
+
+/**
+ * Data hunian milik penghuni yang sedang login, untuk halaman Profil.
+ * ID diambil dari sesi (cegah IDOR). Path foto identitas tidak pernah dipilih:
+ * penghuni hanya diberi tahu jenis identitas yang tersimpan.
+ */
+export async function ambilProfilSaya() {
+  const session = await requirePermission({ penghuni: ["read-own"] });
+  const penghuni = await prisma.penghuni.findUnique({
+    where: { userId: session.user.id },
+    select: {
+      noHp: true,
+      jenisIdentitas: true,
+      jenisKelamin: true,
+      kontakDaruratNama: true,
+      kontakDaruratHp: true,
+      kontakDaruratHubungan: true,
+      tanggalMasuk: true,
+      hariJatuhTempo: true,
+      pasanganNama: true,
+      pasanganNoHp: true,
+      pasanganJenisKelamin: true,
+      kamar: { select: { nomor: true, slug: true, tipe: true, harga: true, panjangCm: true, lebarCm: true } },
+    },
+  });
+  return { user: { name: session.user.name, email: session.user.email }, penghuni };
+}

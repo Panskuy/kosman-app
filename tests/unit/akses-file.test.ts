@@ -71,6 +71,14 @@ describe("foto KTP (privat/identitas)", () => {
     expect((await minta(key)).status).toBe(404);
   });
 
+  it("KTP pasangan sekamar juga dikenali sebagai file identitas", async () => {
+    getSession.mockResolvedValue(sesi("pemilik"));
+    expect((await minta(key)).status).toBe(200);
+    expect(countPenghuni).toHaveBeenCalledWith({
+      where: { OR: [{ fotoIdentitasPath: key }, { pasanganFotoIdentitasPath: key }] },
+    });
+  });
+
   it("PDF diunduh, tidak dibuka di browser", async () => {
     getSession.mockResolvedValue(sesi("pemilik"));
     const res = await minta(`privat/identitas/${NAMA}.pdf`);

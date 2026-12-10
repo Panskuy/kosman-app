@@ -19,13 +19,13 @@ export default async function UbahPenghuniPage({ params }: Props) {
   if (!penghuni) notFound();
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div>
         <Link href={`/admin/penghuni/${penghuni.id}`} className={gayaTautan}>
           Kembali ke data {penghuni.user.name}
         </Link>
         <h1 className="text-[30px] leading-9">Ubah data penghuni</h1>
-        <p className="mt-1 text-sm text-redup">
+        <p className="mt-1 max-w-prose text-sm text-redup">
           Nama dan email login diubah di menu Akun Pengguna. Kamar diubah lewat tombol Pindah kamar.
         </p>
       </div>
@@ -39,10 +39,14 @@ export default async function UbahPenghuniPage({ params }: Props) {
             id: penghuni.id,
             noHp: penghuni.noHp,
             jenisIdentitas: penghuni.jenisIdentitas,
+            jenisKelamin: penghuni.jenisKelamin,
             kontakDaruratNama: penghuni.kontakDaruratNama,
             kontakDaruratHp: penghuni.kontakDaruratHp,
             kontakDaruratHubungan: penghuni.kontakDaruratHubungan,
             tanggalMasuk: keInputTanggal(penghuni.tanggalMasuk),
+            pasanganNama: penghuni.pasanganNama,
+            pasanganNoHp: penghuni.pasanganNoHp,
+            pasanganJenisKelamin: penghuni.pasanganJenisKelamin,
           }}
         />
       </div>

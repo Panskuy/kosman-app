@@ -21,7 +21,10 @@ const ATURAN_PRIVAT = new Map<string, (key: string) => Promise<boolean>>([
     async (key) => {
       const session = await getSession();
       if (!session || !roleHasPermission(session.user.role, { penghuni: ["read-identitas"] })) return false;
-      const ada = await prisma.penghuni.count({ where: { fotoIdentitasPath: key } });
+      // KTP penghuni atau KTP pasangannya yang tinggal sekamar.
+      const ada = await prisma.penghuni.count({
+        where: { OR: [{ fotoIdentitasPath: key }, { pasanganFotoIdentitasPath: key }] },
+      });
       return ada > 0;
     },
   ],

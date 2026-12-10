@@ -7,6 +7,7 @@ describe("matriks izin (TASKS.md §1)", () => {
   const kasus: [string, Permission, { pemilik: boolean; penjaga: boolean; penghuni: boolean }][] = [
     ["lihat foto KTP", { penghuni: ["read-identitas"] }, { pemilik: true, penjaga: false, penghuni: false }],
     ["lihat data penghuni", { penghuni: ["read"] }, { pemilik: true, penjaga: true, penghuni: false }],
+    ["lihat data hunian sendiri", { penghuni: ["read-own"] }, { pemilik: false, penjaga: false, penghuni: true }],
     ["ubah data penghuni", { penghuni: ["update"] }, { pemilik: true, penjaga: false, penghuni: false }],
     ["tambah kamar", { kamar: ["create"] }, { pemilik: true, penjaga: false, penghuni: false }],
     ["ubah status kamar", { kamar: ["update-status"] }, { pemilik: true, penjaga: true, penghuni: false }],

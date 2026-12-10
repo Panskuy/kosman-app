@@ -151,6 +151,11 @@ model FotoKamar {
 // 3.4 PENGHUNI
 // =====================================================================
 
+enum JenisKelamin {
+  LAKI_LAKI
+  PEREMPUAN
+}
+
 enum JenisIdentitas {
   KTP
   KTM
@@ -160,6 +165,8 @@ model Penghuni {
   id                    String         @id @default(cuid())
   noHp                  String
   jenisIdentitas        JenisIdentitas
+  // Wajib di form; null hanya untuk data penghuni yang didaftarkan sebelum kolom ini ada.
+  jenisKelamin          JenisKelamin?
   fotoIdentitasPath     String // storage PRIVAT, hanya Pemilik
   kontakDaruratNama     String
   kontakDaruratHp       String
@@ -167,6 +174,15 @@ model Penghuni {
   tanggalMasuk          DateTime       @db.Date
   tanggalKeluar         DateTime?      @db.Date
   hariJatuhTempo        Int // tanggal 1–28 tiap bulan
+
+  // Pasangan suami/istri yang tinggal sekamar (aturan kos: 2 orang per kamar hanya untuk pasutri).
+  // Tanpa akun sendiri; tagihan, komplain, dan pengumuman tetap lewat akun penghuni ini.
+  // Semua null = penghuni tinggal sendiri. Nama dan KTP selalu diisi bersamaan.
+  pasanganNama              String?
+  pasanganNoHp              String?
+  pasanganJenisKelamin      JenisKelamin? // wajib di form; null untuk data sebelum kolom ini ada
+  pasanganFotoIdentitasPath String? // KTP pasangan, storage PRIVAT, hanya Pemilik
+
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 

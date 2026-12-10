@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Berkas OCR pihak ketiga yang disalin scripts/salin-ocr.mjs
+      "public/ocr/**",
     ],
   },
 ];

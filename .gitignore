@@ -37,6 +37,9 @@ yarn-error.log*
 # file upload (foto kamar, KTP, bukti bayar)
 /storage
 
+# berkas OCR, disalin dari node_modules oleh scripts/salin-ocr.mjs
+/public/ocr
+
 # dokumen proyek (berisi data pribadi anggota tim, simpan di Drive, bukan repo)
 *.doc
 *.xlsx

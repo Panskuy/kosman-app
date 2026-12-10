@@ -26,11 +26,12 @@ export default async function PenghuniPage({ searchParams }: Props) {
   const sp = await searchParams;
   const filter: FilterPenghuni = sp.tampil === "keluar" ? "keluar" : "aktif";
 
-  const bolehTambah = roleHasPermission(session.role, { penghuni: ["create"] });
+  const bolehTambah = roleHasPermission(session.role, { penghuni: ["create"], user: ["create"] });
   const [{ penghuni, halaman, jumlahHalaman }, jumlah, akunMenunggu] = await Promise.all([
     ambilDaftarPenghuni(filter, uraiHalaman(sp.halaman)),
     hitungPenghuni(),
-    // Akun penghuni yang sudah bisa login tetapi belum dicatat kamarnya: tanpa ini, mereka tidak terlihat di mana pun.
+    // Jaring pengaman: akun penghuni tanpa data hunian seharusnya tidak ada (dibuat bersama datanya),
+    // kecuali pembatalan akun gagal saat pendaftaran. Tanpa ini, akun seperti itu tidak terlihat di mana pun.
     bolehTambah ? ambilAkunTanpaDataPenghuni() : Promise.resolve([]),
   ]);
   const aktif = filter === "aktif";
@@ -55,7 +56,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
         </div>
         {bolehTambah && (
           <Link href="/admin/penghuni/baru" className={buttonStyles()}>
-            Tambah penghuni
+            Daftarkan penghuni
           </Link>
         )}
       </div>
@@ -63,27 +64,20 @@ export default async function PenghuniPage({ searchParams }: Props) {
       {akunMenunggu.length > 0 && (
         <section aria-labelledby="akun-menunggu" className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
           <h2 id="akun-menunggu" className="font-semibold">
-            {akunMenunggu.length} akun penghuni belum punya data hunian
+            {akunMenunggu.length} akun penghuni tanpa data hunian
           </h2>
           <p className="mt-1">
-            Akun ini sudah bisa login, tetapi belum tercatat menempati kamar, jadi belum mendapat tagihan dan belum bisa
-            membuat komplain kamar.
+            Akun ini bisa login tetapi tidak tercatat menempati kamar, biasanya karena pendaftaran terputus. Nonaktifkan
+            akunnya di{" "}
+            <Link
+              href="/admin/pengguna"
+              className="font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Akun Pengguna
+            </Link>
+            , lalu daftarkan ulang penghuninya: {akunMenunggu.slice(0, 8).map((a) => a.name).join(", ")}
+            {akunMenunggu.length > 8 && `, dan ${akunMenunggu.length - 8} lainnya`}.
           </p>
-          <ul className="mt-2 flex flex-wrap gap-x-5">
-            {akunMenunggu.slice(0, 8).map((a) => (
-              <li key={a.id}>
-                <Link
-                  href={`/admin/penghuni/baru?akun=${a.id}`}
-                  className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  Lengkapi data {a.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {akunMenunggu.length > 8 && (
-            <p className="mt-1">Akun lainnya bisa dipilih di form Tambah penghuni.</p>
-          )}
         </section>
       )}
 
@@ -94,7 +88,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
           {!aktif
             ? "Belum ada penghuni yang tercatat keluar."
             : bolehTambah
-              ? "Belum ada penghuni. Buat akun penghuni di Akun Pengguna, lalu lengkapi datanya lewat tombol Tambah penghuni."
+              ? "Belum ada penghuni. Setelah calon penghuni sepakat lewat WhatsApp, daftarkan lewat tombol Daftarkan penghuni."
               : "Belum ada penghuni. Data penghuni diisi oleh pemilik kos."}
         </p>
       ) : (
@@ -121,6 +115,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
                         </Link>
                         {p.user.banned && <Chip nada="netral">Akun nonaktif</Chip>}
                       </span>
+                      {p.pasanganNama && <span className="block pb-2 text-sm text-redup">bersama {p.pasanganNama}</span>}
                     </td>
                     {aktif && (
                       <td className="px-4 py-3">
@@ -148,6 +143,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
                   </Link>
                   {aktif && p.kamar && <PelatKamar nomor={p.kamar.nomor} />}
                 </div>
+                {p.pasanganNama && <p className="text-sm text-redup">bersama {p.pasanganNama}</p>}
                 {p.user.banned && (
                   <div>
                     <Chip nada="netral">Akun nonaktif</Chip>

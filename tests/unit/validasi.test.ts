@@ -91,13 +91,16 @@ describe("kamarSchema", () => {
 
 describe("data penghuni", () => {
   const dasar = {
-    userId: "u1",
+    name: "Budi Santoso",
+    email: "budi@contoh.com",
+    password: "rahasia-123",
     kamarId: "k1",
     noHp: "081234567890",
     jenisIdentitas: "KTP",
+    jenisKelamin: "LAKI_LAKI",
     kontakDaruratNama: "Ibu",
     kontakDaruratHp: "081311112222",
-    kontakDaruratHubungan: "",
+    kontakDaruratHubungan: "Orang tua",
     tanggalMasuk: "2026-12-09",
   };
   const parse = (ubah: object) => tambahPenghuniSchema.safeParse({ ...dasar, ...ubah });
@@ -111,6 +114,10 @@ describe("data penghuni", () => {
     expect(normalisasiNoHp(masuk)).toBe(hasil);
     const r = parse({ noHp: masuk });
     expect(r.success && r.data.noHp).toBe(hasil);
+  });
+
+  it.each([undefined, "", "L", "PRIA"])("jenis kelamin %j ditolak", (jenisKelamin) => {
+    expect(parse({ jenisKelamin }).success).toBe(false);
   });
 
   it.each(["0812", "08abc12345", "0212345678", "", "0812345678901234"])("nomor HP %j ditolak", (noHp) => {
@@ -138,11 +145,18 @@ describe("data penghuni", () => {
     expect(hariJatuhTempoDari(new Date(`${tgl}T00:00:00Z`))).toBe(hari);
   });
 
-  it("akun dan kamar wajib dipilih", () => {
-    const r = parse({ userId: "", kamarId: null });
+  it("data akun, kamar, dan hubungan kontak darurat wajib diisi", () => {
+    const r = parse({ name: "", email: "", password: "", kamarId: null, kontakDaruratHubungan: " " });
     expect(r.success).toBe(false);
     const paths = r.success ? [] : r.error.issues.map((i) => i.path[0]);
-    expect(paths).toEqual(expect.arrayContaining(["userId", "kamarId"]));
+    expect(paths).toEqual(
+      expect.arrayContaining(["name", "email", "password", "kamarId", "kontakDaruratHubungan"]),
+    );
+  });
+
+  it("email login disimpan huruf kecil", () => {
+    const r = parse({ email: " Budi@Contoh.COM " });
+    expect(r.success && r.data.email).toBe("budi@contoh.com");
   });
 
   it("path file identitas dan jatuh tempo dari form diabaikan", () => {
