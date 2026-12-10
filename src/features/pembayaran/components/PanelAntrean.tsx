@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 
 import { GaleriFoto, TombolUnduh } from "@/components/shared/LihatFoto";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { FieldError } from "@/components/ui/FieldError";
 import { Label } from "@/components/ui/Label";
@@ -21,6 +22,8 @@ export type ItemAntreanTampil = {
   nominal: string;
   jatuhTempo: string;
   dikirim: string;
+  /** Hari bukti dikirim setelah jatuh tempo; 0 jika tepat waktu. */
+  terlambatHari: number;
   bukti: { url: string; pdf: boolean } | null;
 };
 
@@ -115,16 +118,32 @@ function FormTolak({ item, onClose }: { item: ItemAntreanTampil; onClose: () => 
   );
 }
 
-function Pratinjau({ item }: { item: ItemAntreanTampil }) {
-  const ukuran = "h-40 w-full sm:h-28 sm:w-28";
+function Pratinjau({
+  item,
+  ukuran,
+  muat = "cover",
+  ringkas = false,
+}: {
+  item: ItemAntreanTampil;
+  ukuran: string;
+  muat?: "cover" | "contain";
+  /** Kotak kecil: teks pengganti dipendekkan. */
+  ringkas?: boolean;
+}) {
   const kotak = `flex ${ukuran} items-center justify-center overflow-hidden rounded-[10px] border border-garis bg-foto`;
-  if (!item.bukti) return <div className={`${kotak} p-2 text-center text-sm text-redup`}>File bukti tidak ditemukan</div>;
+  if (!item.bukti) {
+    return (
+      <div className={`${kotak} p-2 text-center text-redup ${ringkas ? "text-xs" : "text-sm"}`}>
+        {ringkas ? "Tanpa file" : "File bukti tidak ditemukan"}
+      </div>
+    );
+  }
 
   if (item.bukti.pdf) {
     return (
       <TombolUnduh
         url={item.bukti.url}
-        label="Unduh bukti (PDF)"
+        label={ringkas ? "PDF" : "Unduh bukti (PDF)"}
         className={`${kotak} p-2 text-center text-sm font-semibold text-brand`}
       />
     );
@@ -132,10 +151,96 @@ function Pratinjau({ item }: { item: ItemAntreanTampil }) {
   return (
     <GaleriFoto
       judul={`Bukti bayar ${judulItem(item)}`}
-      foto={[{ url: item.bukti.url, alt: `Bukti bayar ${item.nama}, ${item.periode}` }]}
+      foto={[
+        {
+          url: item.bukti.url,
+          alt: `Bukti bayar ${item.nama}, ${item.periode}`,
+        },
+      ]}
       className={ukuran}
       classNameFoto={ukuran}
+      muat={muat}
     />
+  );
+}
+
+function ChipTerlambat({ hari }: { hari: number }) {
+  if (hari <= 0) return null;
+  return <Chip nada="warn" className="self-start">{`Dikirim ${hari} hari lewat jatuh tempo`}</Chip>;
+}
+
+type Buka = (jenis: "terima" | "tolak", item: ItemAntreanTampil) => void;
+
+/**
+ * Bukti yang paling lama menunggu, ditampilkan besar: tugas pemilik di sini adalah mencocokkan
+ * nominal dan nama pengirim di struk dengan tagihan, jadi struknya harus terbaca tanpa dibuka.
+ */
+function BuktiUtama({ item, buka }: { item: ItemAntreanTampil; buka: Buka }) {
+  return (
+    <article
+      aria-labelledby={`bukti-${item.id}`}
+      className="grid gap-5 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-5 grid-cols-[minmax(0,1fr)] md:grid-cols-[18rem_minmax(0,1fr)]"
+    >
+      <Pratinjau item={item} ukuran="h-72 w-full" muat="contain" />
+      <div className="flex min-w-0 flex-col gap-4">
+        <div>
+          <p className="text-sm text-redup">Sewa {item.periode}</p>
+          <p id={`bukti-${item.id}`} className="font-display text-[30px] leading-9 tabular-nums">
+            {item.nominal}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {item.kamarNomor && <PelatKamar nomor={item.kamarNomor} />}
+            <span className="font-semibold break-words">{item.nama}</span>
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+          <dt className="text-redup">Dikirim</dt>
+          <dd>{item.dikirim}</dd>
+          <dt className="text-redup">Jatuh tempo</dt>
+          <dd>{item.jatuhTempo}</dd>
+        </dl>
+        <ChipTerlambat hari={item.terlambatHari} />
+
+        <p className="text-sm text-redup">
+          Cocokkan nominal dan nama pengirim di bukti dengan data ini. Ketuk bukti untuk memperbesar.
+        </p>
+        <div className="mt-auto flex flex-wrap gap-3">
+          <Button onClick={() => buka("terima", item)}>Terima pembayaran</Button>
+          <Button variant="secondary" onClick={() => buka("tolak", item)}>
+            Tolak bukti
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** Bukti berikutnya dalam antrean: ringkas, satu baris di layar lebar. */
+function BuktiBerikutnya({ item, buka }: { item: ItemAntreanTampil; buka: Buka }) {
+  return (
+    <li className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[4rem_minmax(0,1fr)_auto]">
+      <Pratinjau item={item} ukuran="h-16 w-16" ringkas />
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {item.kamarNomor && <PelatKamar nomor={item.kamarNomor} />}
+          <span className="font-semibold break-words">{item.nama}</span>
+          <span className="font-semibold tabular-nums">{item.nominal}</span>
+        </div>
+        <p className="text-sm text-redup">
+          {item.periode} · dikirim {item.dikirim} · jatuh tempo {item.jatuhTempo}
+        </p>
+        <ChipTerlambat hari={item.terlambatHari} />
+      </div>
+      <div className="col-span-2 flex gap-2 sm:col-span-1">
+        <Button variant="secondary" onClick={() => buka("terima", item)}>
+          Terima
+        </Button>
+        <Button variant="secondary" onClick={() => buka("tolak", item)}>
+          Tolak
+        </Button>
+      </div>
+    </li>
   );
 }
 
@@ -146,6 +251,8 @@ function Pratinjau({ item }: { item: ItemAntreanTampil }) {
 export function PanelAntrean({ items }: { items: ItemAntreanTampil[] }) {
   const [dibuka, setDibuka] = useState<Dibuka>(null);
   const tutup = () => setDibuka(null);
+  const buka: Buka = (jenis, item) => setDibuka({ jenis, item });
+  const [utama, ...sisa] = items;
 
   return (
     <section aria-labelledby="antrean-judul" className="flex flex-col gap-3">
@@ -158,42 +265,24 @@ export function PanelAntrean({ items }: { items: ItemAntreanTampil[] }) {
         )}
       </div>
 
-      {items.length === 0 ? (
+      {!utama ? (
         <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
           Tidak ada bukti bayar yang menunggu. Bukti baru dari penghuni muncul di sini.
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((item, i) => (
-            <li
-              key={item.id}
-              className="grid gap-4 rounded-[14px] border border-garis bg-permukaan p-4 sm:grid-cols-[7rem_1fr_auto] sm:items-center"
-            >
-              <Pratinjau item={item} />
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  {item.kamarNomor && <PelatKamar nomor={item.kamarNomor} />}
-                  <span className="font-semibold break-words">{item.nama}</span>
-                </div>
-                <p className="text-sm">
-                  {item.periode} · <span className="font-semibold tabular-nums">{item.nominal}</span>
-                </p>
-                <p className="text-sm text-redup">
-                  Dikirim {item.dikirim} · jatuh tempo {item.jatuhTempo}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 sm:flex-col">
-                {/* DESIGN.md §6.6: satu tombol utama, untuk bukti yang paling lama menunggu. */}
-                <Button variant={i === 0 ? "primary" : "secondary"} onClick={() => setDibuka({ jenis: "terima", item })}>
-                  Terima
-                </Button>
-                <Button variant="secondary" onClick={() => setDibuka({ jenis: "tolak", item })}>
-                  Tolak
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          <BuktiUtama item={utama} buka={buka} />
+          {sisa.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="mt-2 text-sm font-semibold">Berikutnya ({sisa.length})</h3>
+              <ul className="divide-y divide-garis rounded-[14px] border border-garis bg-permukaan">
+                {sisa.map((item) => (
+                  <BuktiBerikutnya key={item.id} item={item} buka={buka} />
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
 
       <Dialog

@@ -93,6 +93,7 @@ export function GaleriFoto({
   mulai = 0,
   optimasi = false,
   sizes = "200px",
+  muat = "cover",
 }: {
   judul: string;
   foto: FotoTampil[];
@@ -101,6 +102,8 @@ export function GaleriFoto({
   mulai?: number;
   optimasi?: boolean;
   sizes?: string;
+  /** "contain" untuk dokumen (struk transfer) yang tidak boleh terpotong. */
+  muat?: "cover" | "contain";
 }) {
   const [indeks, setIndeks] = useState<number | null>(null);
 
@@ -121,10 +124,21 @@ export function GaleriFoto({
                 )}
               >
                 {optimasi ? (
-                  <Image src={f.url} alt="" fill sizes={sizes} className="object-cover" />
+                  <Image
+                    src={f.url}
+                    alt=""
+                    fill
+                    sizes={sizes}
+                    className={muat === "contain" ? "object-contain" : "object-cover"}
+                  />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={f.url} alt="" draggable={false} className="h-full w-full object-cover" />
+                  <img
+                    src={f.url}
+                    alt=""
+                    draggable={false}
+                    className={cn("h-full w-full", muat === "contain" ? "object-contain" : "object-cover")}
+                  />
                 )}
               </button>
             </li>
@@ -171,7 +185,11 @@ export function TombolLihatFoto({
  */
 export function TombolUnduh({ url, label, className }: { url: string; label: string; className?: string }) {
   return (
-    <button type="button" onClick={() => window.location.assign(url)} className={cn("cursor-pointer", fokus, className)}>
+    <button
+      type="button"
+      onClick={() => window.location.assign(url)}
+      className={cn("cursor-pointer", fokus, className)}
+    >
       {label}
     </button>
   );

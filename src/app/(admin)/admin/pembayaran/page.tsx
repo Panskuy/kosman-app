@@ -6,6 +6,7 @@ import { roleHasPermission } from "@/config/permissions";
 import { DaftarStatusTagihan } from "@/features/pembayaran/components/DaftarStatusTagihan";
 import { PanelAntrean, type ItemAntreanTampil } from "@/features/pembayaran/components/PanelAntrean";
 import { TerbitkanTagihan } from "@/features/pembayaran/components/TerbitkanTagihan";
+import { sisaHari } from "@/features/pembayaran/pengingat";
 import {
   geserPeriode,
   hariIniWib,
@@ -37,6 +38,8 @@ function keTampilan(p: ItemAntrean): ItemAntreanTampil {
     nominal: formatRupiah(p.nominal),
     jatuhTempo: formatTanggal(p.tagihan.jatuhTempo),
     dikirim: formatTanggal(p.createdAt),
+    // Hari kalender (WIB) bukti dikirim setelah jatuh tempo; 0 jika tepat waktu.
+    terlambatHari: Math.max(0, -sisaHari(p.tagihan.jatuhTempo, hariIniWib(p.createdAt))),
     bukti: p.bukti,
   };
 }
@@ -46,9 +49,15 @@ const tautanPeriode =
 
 export default async function PembayaranPage({ searchParams }: Props) {
   const session = await requirePermission({ tagihan: ["read-all"] });
-  const bolehVerifikasi = roleHasPermission(session.role, { tagihan: ["verify"] });
-  const bolehTerbitkan = roleHasPermission(session.role, { tagihan: ["create"] });
-  const bolehRiwayat = roleHasPermission(session.role, { tagihan: ["read-riwayat"] });
+  const bolehVerifikasi = roleHasPermission(session.role, {
+    tagihan: ["verify"],
+  });
+  const bolehTerbitkan = roleHasPermission(session.role, {
+    tagihan: ["create"],
+  });
+  const bolehRiwayat = roleHasPermission(session.role, {
+    tagihan: ["read-riwayat"],
+  });
 
   const sekarang = new Date();
   const periode = uraiPeriode((await searchParams).periode) ?? periodeBerjalan(sekarang);
@@ -110,7 +119,9 @@ export default async function PembayaranPage({ searchParams }: Props) {
           <p className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
             {status.belumDitagih} penghuni aktif belum punya tagihan {label}.
             {!bolehTerbitkan && " Tagihan diterbitkan oleh pemilik."}
-            {bolehTerbitkan && !bisaDiterbitkan && " Tagihan hanya bisa diterbitkan untuk bulan lalu, bulan ini, dan bulan depan."}
+            {bolehTerbitkan &&
+              !bisaDiterbitkan &&
+              " Tagihan hanya bisa diterbitkan untuk bulan lalu, bulan ini, dan bulan depan."}
           </p>
         )}
         {/* Selalu di tempat yang sama, agar dialog dan pesan berhasilnya tidak hilang saat daftar diperbarui. */}
