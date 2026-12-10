@@ -17,6 +17,7 @@ Cara membaca dokumen ini:
 - Charter memakai nomor Tabel 15 sampai 17 dua kali. Di PRD ini, `T15 no. x` dan `T16 no. x` merujuk ke tabel dependency di bab 10 (mandatory dan discretionary), bukan ke tabel estimasi di bab 12.
 - Kriteria penerimaan (acceptance criteria) disalin dari Tabel 5 charter tanpa diubah maknanya.
 - Hal yang **tidak diatur charter** tidak dikarang. Semuanya dikumpulkan di [§15 Hal yang Belum Diatur Charter](#15-hal-yang-belum-diatur-charter) dan wajib dikonfirmasi ke pemilik kos (lewat BA/PM) sebelum modul terkait dikerjakan.
+- Perubahan dari charter yang diputuskan tim selama pengembangan dicatat sebagai change request di [§19](#19-pengendalian-perubahan). Teks asal charter tetap ditampilkan, dengan catatan perubahan di bawahnya. Perubahan terbesar: **booking kamar lewat WhatsApp, tanpa DP (CR-01, menunggu persetujuan sponsor)**.
 - Rincian teknis per task ada di [TASKS.md](TASKS.md). Aturan penulisan kode ada di [docs/ATURAN-KODE.md](docs/ATURAN-KODE.md).
 
 ---
@@ -41,7 +42,7 @@ Cara membaca dokumen ini:
 16. [Risiko](#16-risiko)
 17. [Kriteria Keberhasilan](#17-kriteria-keberhasilan)
 18. [Deliverable Proyek](#18-deliverable-proyek)
-19. [Pengendalian Perubahan](#19-pengendalian-perubahan)
+19. [Pengendalian Perubahan](#19-pengendalian-perubahan) (termasuk daftar change request)
 20. [Matriks Keterlacakan](#20-matriks-keterlacakan)
 21. [Catatan Ketidakkonsistenan di Charter](#21-catatan-ketidakkonsistenan-di-charter)
 22. [Glosarium](#22-glosarium)
@@ -53,7 +54,7 @@ Cara membaca dokumen ini:
 KOSMAN adalah sistem informasi berbasis web untuk pengelola Zanjabila Kos. Sistem ini menyatukan dalam satu tempat [§4.1]:
 
 - pengelolaan kamar, termasuk dashboard kamar,
-- booking kamar,
+- booking kamar (setelah CR-01: lewat WhatsApp, lihat [§7 modul 3.3](#33-modul-booking-dan-persetujuan)),
 - data penghuni,
 - pembayaran bulanan,
 - pencatatan pemasukan dan pengeluaran,
@@ -92,7 +93,7 @@ Sembilan tujuan dari charter [§2.3]:
 |---|---|---|
 | G1 | Memudahkan pemilik memantau status ketersediaan kamar | 3.2 Kamar, 3.10 Dashboard |
 | G2 | Menyediakan dashboard kamar yang merangkum status hunian, detail penghuni, status pembayaran, dan komplain pada setiap kamar | 3.10 Dashboard |
-| G3 | Memudahkan proses booking dan persetujuan kamar | 3.3 Booking |
+| G3 | Memudahkan proses booking dan persetujuan kamar | 3.3 Booking (setelah CR-01: tombol WhatsApp dari halaman kamar, status Terbooking diubah pengelola) |
 | G4 | Membantu pengelolaan data penghuni | 3.4 Penghuni |
 | G5 | Membantu pencatatan dan pemantauan pembayaran bulanan | 3.5 Pembayaran |
 | G6 | Membantu pengelolaan laporan kerusakan fasilitas | 3.6 Komplain |
@@ -111,7 +112,7 @@ Sembilan tujuan dari charter [§2.3]:
 | Pemilik Zanjabila Kos | Sponsor, approver, dan admin sistem 1 | Menyetujui scope dan keputusan proyek; memantau kamar, pembayaran, dan laporan keuangan |
 | Penjaga kos | Admin sistem 2 | Mengoperasikan sistem untuk kebutuhan operasional harian sesuai hak akses |
 | Penghuni kos | Pengguna akhir (end user) | Berinteraksi dengan sistem terkait pembayaran dan laporan fasilitas, serta menerima pengingat dan pengumuman |
-| Calon penghuni | Calon pengguna (prospective user) | Melihat informasi kos dan melakukan booking |
+| Calon penghuni | Calon pengguna (prospective user) | Melihat informasi kos dan melakukan booking (setelah CR-01: menghubungi pengelola lewat WhatsApp dari halaman kamar) |
 | Project Manager | Penanggung jawab proyek | Mengelola jadwal, anggaran, risiko, dan koordinasi tim |
 
 ### 4.2 Pengguna Sistem
@@ -125,6 +126,8 @@ Calon penghuni bukan salah satu dari tiga akun itu, tetapi tetap harus bisa:
 - booking dan mengunggah bukti DP [T2, T4].
 
 Cara calon penghuni mengakses sistem (tanpa login atau dengan registrasi) **belum diatur charter**, lihat [Q1](#15-hal-yang-belum-diatur-charter).
+
+> **Perubahan CR-01 (keputusan tim 10 Des 2026, menunggu persetujuan sponsor).** Calon penghuni tidak memakai akun dan tidak mengunggah apa pun. Ia melihat kamar di halaman publik tanpa login, lalu menekan tombol WhatsApp yang membuka chat ke pengelola dengan pesan berisi kamar yang dipilih. Kesepakatan terjadi di WhatsApp. Tidak ada DP. Setelah sepakat, Pemilik mendaftarkan akun dan data penghuni sekaligus di aplikasi.
 
 ### 4.3 Tim Proyek [T3]
 
@@ -151,7 +154,7 @@ Ejaan nama mengikuti halaman sampul charter. Tabel 3 charter memakai ejaan yang 
 | **Pemilik** | Akses penuh, termasuk laporan keuangan. Satu-satunya yang dapat melihat foto KTP. Memeriksa dan memverifikasi bukti pembayaran (DP dan bulanan) serta menyetujui booking. Menerima notifikasi booking. |
 | **Penjaga Kos** | Mengelola komplain fasilitas, memperbarui status kamar, melihat dashboard kamar tanpa foto KTP, dan dapat melihat status pembayaran. |
 | **Penghuni** | Mengunggah bukti pembayaran dan membuat komplain. Menerima pengingat tagihan dan pengumuman [T2]. |
-| **Calon penghuni** (bukan akun) | Melihat informasi kos, memilih dan booking kamar, mengunggah bukti DP [T2, T4]. |
+| **Calon penghuni** (bukan akun) | Melihat informasi kos, memilih dan booking kamar, mengunggah bukti DP [T2, T4]. Setelah CR-01: melihat kamar dan booking lewat WhatsApp, tanpa unggah DP. |
 
 ### 5.2 Matriks hak akses per fitur
 
@@ -166,9 +169,12 @@ Keterangan:
 | Lihat daftar kamar (tipe, harga, fasilitas, foto, status) | ✔ | ✔ | ✔ | ✔ | T4 |
 | Kelola data kamar (tipe, harga, fasilitas, foto) | ✔ | ? | ✖ | ✖ | T5 3.2, Q2 |
 | Perbarui status kamar | ✔ | ✔ | ✖ | ✖ | T4 |
-| Pilih kamar, booking, unggah bukti DP | ✖ | ✖ | ✖ | ✔ | T4 |
-| Terima notifikasi booking | ✔ | ✖ | ✖ | ✖ | T4 |
-| Verifikasi bukti DP dan setujui booking | ✔ | ✖ | ✖ | ✖ | T4 |
+| Pilih kamar, booking, unggah bukti DP | ✖ | ✖ | ✖ | ✔ | T4 (diganti CR-01) |
+| Terima notifikasi booking | ✔ | ✖ | ✖ | ✖ | T4 (diganti CR-01) |
+| Verifikasi bukti DP dan setujui booking | ✔ | ✖ | ✖ | ✖ | T4 (diganti CR-01) |
+| Booking lewat tombol WhatsApp di halaman kamar | ✖ | ✖ | ✖ | ✔ | CR-01 |
+| Ubah status kamar jadi Terbooking setelah sepakat di WhatsApp | ✔ | ✔ | ✖ | ✖ | CR-01, T4 (perbarui status kamar) |
+| Daftarkan penghuni (akun dan data hunian sekaligus) | ✔ | ✖ | ✖ | ✖ | CR-01, Q1 |
 | Kelola data penghuni | ✔ | ? | ✖ | ✖ | T5 3.4, Q2 |
 | Lihat foto KTP | ✔ | ✖ | ✖ | ✖ | T4, T5 3.10 |
 | Unggah bukti pembayaran bulanan | ✖ | ✖ | ✔ | ✖ | T4 |
@@ -217,6 +223,14 @@ Daftar fitur produk menurut charter, disalin sesuai urutan Tabel 4:
     - Penjaga Kos: kelola komplain fasilitas, perbarui status kamar, lihat dashboard kamar tanpa foto KTP.
     - Penghuni: unggah bukti pembayaran dan buat komplain.
 16. Laporan keuangan bulanan (pemasukan sewa dan deposit, daftar penunggak, riwayat transaksi, dan pengeluaran) yang dapat diunduh dalam format PDF atau Excel.
+
+> **Perubahan CR-01 (menunggu persetujuan sponsor) atas butir 3 sampai 7:**
+>
+> - Butir 3: booking dilakukan lewat WhatsApp. Halaman kamar memuat tombol WhatsApp dengan pesan berisi nomor, harga, dan tautan kamar.
+> - Butir 4: tidak ada DP, jadi tidak ada unggah bukti DP. Unggah bukti pembayaran bulanan oleh penghuni tetap.
+> - Butir 5: notifikasi booking diterima pengelola langsung di WhatsApp, bukan di aplikasi.
+> - Butir 6: tidak ada verifikasi DP dan tidak ada persetujuan booking di aplikasi. Verifikasi pembayaran bulanan oleh pemilik tetap.
+> - Butir 7: status "Terbooking" diubah manual oleh Pemilik atau Penjaga Kos setelah sepakat di WhatsApp, dan otomatis menjadi "Terisi" saat penghuni didaftarkan.
 
 ### 6.2 Project scope [T4]
 
@@ -288,6 +302,22 @@ Charter memakai modul ini sebagai contoh estimasi PERT: durasi harapan 5,33 hari
 
 Belum diatur charter: akun calon penghuni (Q1), penolakan booking (Q4), nominal DP (Q5), dan kanal notifikasi ke pemilik (Q8).
 
+#### Perubahan CR-01: booking lewat WhatsApp (keputusan tim 10 Des 2026, menunggu persetujuan sponsor)
+
+FR-BKG-01 sampai 05 di atas diganti dengan kebutuhan berikut. Q1, Q4, Q5 (bagian DP), dan Q8 terjawab atau tidak berlaku lagi.
+
+| ID | Kebutuhan | Rujukan |
+|---|---|---|
+| FR-BKG-W1 | Halaman detail kamar menampilkan tombol WhatsApp ke nomor pengelola. Untuk kamar Kosong tombolnya "Pesan lewat WhatsApp"; untuk kamar lain "Tanya ketersediaan lewat WhatsApp". | CR-01 |
+| FR-BKG-W2 | Pesan WhatsApp terisi otomatis: nomor kamar, harga, ukuran, tautan halaman kamar, serta isian nama dan rencana tanggal mulai tinggal. | CR-01 |
+| FR-BKG-W3 | Tidak ada DP. Calon penghuni tidak mengunggah bukti apa pun dan tidak memakai akun. | CR-01 |
+| FR-BKG-W4 | Setelah sepakat, Pemilik atau Penjaga Kos dapat mengubah status kamar menjadi "Terbooking" sampai penghuni masuk. | CR-01, FR-KMR-04 |
+| FR-BKG-W5 | Pemilik mendaftarkan penghuni dalam satu langkah: akun login dan data hunian (kamar, tanggal masuk, nomor HP, identitas, kontak darurat) wajib lengkap. Status kamar otomatis menjadi "Terisi". | CR-01, Q1, Q3 |
+
+**Kriteria penerimaan pengganti (usulan, ikut disetujui bersama CR-01):** calon penghuni dapat memilih kamar dan menghubungi pengelola lewat WhatsApp dengan pesan berisi kamar yang dipilih; pengelola dapat menandai kamar "Terbooking"; kamar otomatis "Terisi" saat penghuni didaftarkan.
+
+Nomor WhatsApp pengelola diatur lewat variabel lingkungan `WA_PENGELOLA`. Jika kosong, tombol tidak tampil.
+
 ### 3.4 Modul Data Penghuni
 
 **WBS** 1.3.4 · Fase 1 · Minggu 5-7 · BE dan FE · RISK 01
@@ -299,7 +329,7 @@ Belum diatur charter: akun calon penghuni (Q1), penolakan booking (Q4), nominal 
 
 **Kriteria penerimaan [T5]:** foto KTP/KTM, nomor HP aktif, dan kontak darurat penghuni tersimpan dan dapat dikelola.
 
-Belum diatur charter: hak Penjaga Kos atas data penghuni (Q2) dan transisi kamar dari Terbooking ke Terisi (Q3).
+Belum diatur charter: hak Penjaga Kos atas data penghuni (Q2) dan transisi kamar dari Terbooking ke Terisi (Q3). Setelah CR-01, penghuni didaftarkan Pemilik beserta akun loginnya dalam satu langkah, dan kamar otomatis menjadi Terisi (FR-BKG-W5).
 
 ### 3.5 Modul Pembayaran dan Riwayat Transaksi
 
@@ -417,6 +447,8 @@ Alur di bawah hanya memuat langkah yang disebut charter. Langkah yang belum diat
 
 ### 8.1 Booking kamar
 
+Alur menurut charter:
+
 1. Calon penghuni melihat daftar kamar (tipe, harga, fasilitas, foto, status real-time).
 2. Calon penghuni memilih kamar dan melakukan booking. Cara akses calon penghuni (login atau tidak) belum diatur, lihat Q1.
 3. Calon penghuni mengunggah bukti pembayaran DP. Nominal DP belum diatur, lihat Q5.
@@ -425,6 +457,16 @@ Alur di bawah hanya memuat langkah yang disebut charter. Langkah yang belum diat
 6. Status kamar otomatis menjadi "Terbooking".
 7. Jika booking ditolak: belum diatur, lihat Q4.
 8. Kamar berubah dari Terbooking menjadi Terisi: belum diatur, lihat Q3.
+
+Alur setelah CR-01 (lewat WhatsApp, tanpa DP; menunggu persetujuan sponsor):
+
+1. Calon penghuni melihat daftar kamar tanpa login (tipe, harga, fasilitas, foto, status real-time).
+2. Di halaman detail kamar, calon penghuni menekan "Pesan lewat WhatsApp". WhatsApp terbuka dengan pesan berisi kamar yang dipilih.
+3. Calon penghuni dan pengelola bersepakat di WhatsApp (jadwal masuk, survei, dan sebagainya). Tidak ada DP.
+4. Jika sepakat tetapi penghuni belum masuk, Pemilik atau Penjaga Kos mengubah status kamar menjadi "Terbooking", supaya kamar tidak tampil sebagai kamar kosong.
+5. Saat penghuni masuk, Pemilik membuka menu Penghuni, "Daftarkan penghuni", lalu mengisi akun login dan data hunian sekaligus. Status kamar otomatis menjadi "Terisi".
+6. Data login ditampilkan sekali dan diteruskan Pemilik ke penghuni (misalnya lewat WhatsApp).
+7. Jika tidak jadi: tidak ada data booking di aplikasi. Kamar yang sempat ditandai "Terbooking" dikembalikan ke "Kosong" oleh Pemilik atau Penjaga Kos.
 
 ### 8.2 Pembayaran bulanan
 
@@ -468,10 +510,10 @@ Aturan yang tertulis di charter:
 |---|---|---|
 | BR-01 | Status kamar hanya tiga: terisi, kosong, terbooking. | T4, T5 |
 | BR-02 | Tipe kamar: AC atau Non-AC. | T4 |
-| BR-03 | Status kamar berubah otomatis menjadi "Terbooking" setelah booking disetujui pemilik. | T4, T5 |
+| BR-03 | Status kamar berubah otomatis menjadi "Terbooking" setelah booking disetujui pemilik. Setelah CR-01: diubah manual oleh Pemilik atau Penjaga Kos setelah sepakat di WhatsApp; otomatis "Terisi" saat penghuni didaftarkan. | T4, T5, CR-01 |
 | BR-04 | Perubahan status kamar tidak boleh menimbulkan bentrok data. | T5 3.2 |
 | BR-05 | Ketersediaan kamar tampil real-time. | T4 |
-| BR-06 | Hanya pemilik yang memverifikasi bukti pembayaran (DP dan bulanan) dan menyetujui booking. | T4 |
+| BR-06 | Hanya pemilik yang memverifikasi bukti pembayaran (DP dan bulanan) dan menyetujui booking. Setelah CR-01 tidak ada DP dan persetujuan booking di aplikasi; yang diverifikasi pemilik hanya pembayaran bulanan. | T4, CR-01 |
 | BR-07 | Status pembayaran menjadi lunas hanya setelah bukti diverifikasi pemilik. | T5 3.10 |
 | BR-08 | Pengingat tagihan otomatis dikirim H-3 sebelum jatuh tempo. | T4, T5 |
 | BR-09 | Pengingat memakai kanal tidak berbayar (email atau WhatsApp manual/link). WhatsApp Business API dan SMS gateway di luar scope. | §4.4, §4.6 |
@@ -501,8 +543,8 @@ Charter menetapkan ERD yang mencakup kamar, penghuni, booking, pembayaran, kompl
 |---|---|
 | Akun | Jenis akun: Pemilik, Penjaga Kos, Penghuni |
 | Kamar | Tipe (AC/Non-AC), harga, fasilitas, foto, status (terisi, kosong, terbooking) |
-| Penghuni | Foto KTP/KTM, nomor HP aktif, kontak darurat; terhubung dengan kamar yang ditempati |
-| Booking | Kamar yang dipilih, data calon penghuni, bukti DP, status persetujuan |
+| Penghuni | Foto KTP/KTM, nomor HP aktif, kontak darurat; terhubung dengan kamar yang ditempati. Ditambah jenis kelamin (CR-02) |
+| Booking | Kamar yang dipilih, data calon penghuni, bukti DP, status persetujuan. Setelah CR-01 tidak dipakai: booking terjadi di WhatsApp. Tabel `Booking` di skema dihapus lewat migrasi setelah CR-01 disetujui |
 | Pembayaran | Pembayaran bulanan, bukti pembayaran, status (sudah atau belum bayar, lunas setelah verifikasi), jatuh tempo |
 | Komplain | Jenis (per kamar atau umum), kamar (untuk komplain per kamar), pembuat, foto, status (diterima, diproses, selesai) |
 | Pengumuman | Isi pengumuman dan pengirim (admin) |
@@ -641,14 +683,14 @@ Daftar ini **bukan keputusan**. Setiap butir dibawa ke BA/PM untuk dikonfirmasi 
 
 | No | Pertanyaan | Modul | Usulan atau asumsi kerja saat ini |
 |---|---|---|---|
-| Q1 | Calon penghuni booking tanpa login atau perlu registrasi? Bagaimana booking yang disetujui menjadi akun Penghuni? | 3.1, 3.3 | Usulan: booking tanpa login (nama, nomor HP, bukti DP); setelah disetujui, Pemilik membuatkan akun Penghuni |
+| Q1 | Calon penghuni booking tanpa login atau perlu registrasi? Bagaimana booking yang disetujui menjadi akun Penghuni? | 3.1, 3.3 | **Dijawab tim 10 Des 2026 (CR-01):** booking lewat WhatsApp tanpa akun; setelah sepakat, Pemilik mendaftarkan akun dan data hunian sekaligus |
 | Q2 | Apakah Penjaga Kos boleh mengelola data kamar, data penghuni, catatan keuangan, dan melihat riwayat transaksi? | 3.2, 3.4, 3.5, 3.8 | Asumsi: Penjaga hanya melihat data penghuni, tanpa foto KTP |
-| Q3 | Kapan dan oleh siapa status kamar berubah dari Terbooking menjadi Terisi, dan kembali menjadi Kosong? | 3.2, 3.3 | Asumsi: otomatis Terisi saat data penghuni dimasukkan ke kamar; otomatis Kosong saat penghuni keluar |
-| Q4 | Apa yang terjadi pada DP dan status kamar jika booking ditolak? | 3.3 | Belum ada |
-| Q5 | Nominal DP dan deposit: tetap atau per kamar? Apakah DP sama dengan deposit? | 3.3, 3.8 | Belum ada |
+| Q3 | Kapan dan oleh siapa status kamar berubah dari Terbooking menjadi Terisi, dan kembali menjadi Kosong? | 3.2, 3.3 | **Dijawab tim 10 Des 2026 (CR-01):** Terbooking diubah manual oleh Pemilik atau Penjaga Kos setelah sepakat di WhatsApp; otomatis Terisi saat penghuni didaftarkan; otomatis Kosong saat penghuni keluar |
+| Q4 | Apa yang terjadi pada DP dan status kamar jika booking ditolak? | 3.3 | **Tidak berlaku lagi (CR-01):** tidak ada DP dan tidak ada persetujuan booking di aplikasi. Kamar yang batal dikembalikan ke Kosong oleh pengelola |
+| Q5 | Nominal DP dan deposit: tetap atau per kamar? Apakah DP sama dengan deposit? | 3.3, 3.8 | **DP dijawab tim 10 Des 2026 (CR-01):** tidak ada DP. Deposit sebagai kategori pemasukan (contoh charter) masih perlu dikonfirmasi bersama Q7 |
 | Q6 | Tanggal jatuh tempo: tanggal tetap tiap bulan atau mengikuti tanggal masuk penghuni? | 3.5 | Asumsi: ikut tanggal masuk; tanggal 29-31 dibulatkan ke 28 |
 | Q7 | Daftar kategori pemasukan dan pengeluaran serta format laporan keuangan | 3.8, 3.9 | Menurut asumsi charter ditetapkan bersama pemilik |
-| Q8 | Notifikasi booking ke pemilik cukup di dalam aplikasi, atau juga lewat email? | 3.3 | Belum ada |
+| Q8 | Notifikasi booking ke pemilik cukup di dalam aplikasi, atau juga lewat email? | 3.3 | **Tidak berlaku lagi (CR-01):** pesan booking langsung masuk ke WhatsApp pengelola |
 | Q9 | Apakah penghuni dapat melihat status pembayaran dan riwayat transaksinya sendiri? | 3.5 | Belum ada |
 | Q10 | Siapa yang boleh membuat komplain umum: hanya penghuni, atau juga pemilik dan penjaga kos? | 3.6 | Belum ada |
 | Q11 | Bagaimana jika bukti pembayaran bulanan tidak valid? Apakah bisa ditolak dan diunggah ulang? | 3.5 | Belum ada |
@@ -721,6 +763,13 @@ Catatan: panduan pengguna menurut charter ditujukan untuk **pemilik dan penjaga 
 - Perubahan jadwal juga lewat change request dan baru berlaku setelah disetujui sponsor [§16].
 - PRD ini mengikuti scope baseline. Jika charter berubah lewat change request yang disetujui, PRD diperbarui dan perubahannya dicatat di riwayat revisi di bawah.
 
+### 19.1 Daftar change request
+
+| No | Perubahan | Alasan | Dampak | Status |
+|---|---|---|---|---|
+| CR-01 | **Booking lewat WhatsApp, tanpa DP.** Menggantikan FR-BKG-01 sampai 05 dengan FR-BKG-W1 sampai W5 (modul 3.3). Status "Terbooking" diubah manual oleh Pemilik atau Penjaga Kos; penghuni didaftarkan Pemilik dalam satu langkah (akun dan data hunian). | Keputusan tim 10 Des 2026: pemesanan dan kesepakatan dilakukan di WhatsApp, tanpa DP. Alasan bisnis dilengkapi PM saat mengajukan CR ke sponsor. | Modul 3.3 jauh lebih kecil: form booking, unggah DP, notifikasi, dan antrean persetujuan tidak dibangun (WBS 1.4.1 sekitar 5 hari kerja). Kriteria penerimaan deliverable 3.3 perlu diganti. Tabel `Booking` di skema tidak dipakai. | Keputusan tim 10 Des 2026, **menunggu persetujuan sponsor** |
+| CR-02 | **Scan KTP/KTM dengan OCR** di form penghuni: jenis kartu dikenali otomatis, nama dan jenis kelamin terisi dari foto, tetap diperiksa admin. Data penghuni bertambah kolom wajib **jenis kelamin**, untuk penghuni dan pasangan sekamarnya. | Permintaan tim: nama dan jenis kelamin penghuni terbaca otomatis dari kartu identitas saat didaftarkan. | Fitur tambahan di modul 3.4, berjalan di browser tanpa biaya layanan. Dua dependensi baru (tesseract.js). Satu migrasi skema (kolom jenis kelamin di data penghuni). | Sudah dikerjakan 10 Des 2026, **menunggu persetujuan sponsor** |
+
 ---
 
 ## 20. Matriks Keterlacakan
@@ -729,7 +778,7 @@ Catatan: panduan pengguna menurut charter ditujukan untuk **pemilik dan penjaga 
 |---|---|---|---|---|---|
 | 3.1 Akun dan hak akses | semua | 15 | 1.3.2 | FR-AKN-01 s.d. 04 | 1 |
 | 3.2 Pengelolaan kamar | G1 | 1 | 1.3.3 | FR-KMR-01 s.d. 05 | 1 |
-| 3.3 Booking dan persetujuan | G3 | 3, 4, 5, 6, 7 | 1.4.1 | FR-BKG-01 s.d. 05 | 2 |
+| 3.3 Booking dan persetujuan | G3 | 3, 4, 5, 6, 7 | 1.4.1 | FR-BKG-01 s.d. 05; setelah CR-01: FR-BKG-W1 s.d. W5 | 2 |
 | 3.4 Data penghuni | G4 | 8 | 1.3.4 | FR-PNG-01 s.d. 02 | 1 |
 | 3.5 Pembayaran dan riwayat | G5 | 4, 6, 9, 10 | 1.4.2, 1.4.3 | FR-BYR-01 s.d. 08 | 2 |
 | 3.6 Komplain | G6 | 11, 12 | 1.4.4 | FR-KML-01 s.d. 06 | 2 |
@@ -762,9 +811,10 @@ Ditemukan saat membaca charter. Tidak mengubah kebutuhan produk, tetapi sebaikny
 | Istilah | Arti dalam dokumen ini |
 |---|---|
 | Admin | Pemilik (admin sistem 1) dan Penjaga Kos (admin sistem 2) [T2] |
-| Booking | Pemesanan kamar oleh calon penghuni, disertai unggah bukti DP |
-| DP | Uang muka booking yang dibuktikan dengan unggah bukti transfer |
-| Deposit | Contoh kategori pemasukan menurut charter; hubungannya dengan DP belum diatur (Q5) |
+| Booking | Menurut charter: pemesanan kamar oleh calon penghuni, disertai unggah bukti DP. Setelah CR-01: pemesanan lewat WhatsApp ke pengelola, tanpa DP |
+| DP | Uang muka booking yang dibuktikan dengan unggah bukti transfer. Tidak dipakai setelah CR-01 |
+| Deposit | Contoh kategori pemasukan menurut charter. Bukan DP; aturannya masih menunggu Q7 |
+| Terbooking | Status kamar yang sudah disepakati lewat WhatsApp tetapi penghuninya belum masuk. Diubah manual oleh Pemilik atau Penjaga Kos (CR-01) |
 | Komplain per kamar | Laporan kerusakan fasilitas di kamar tertentu, dapat disertai foto |
 | Komplain umum (central) | Tiket untuk masalah area bersama, misalnya selokan tersumbat |
 | Penunggak | Penghuni yang belum membayar tagihan bulan berjalan |
@@ -780,3 +830,4 @@ Ditemukan saat membaca charter. Tidak mengubah kebutuhan produk, tetapi sebaikny
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 1.0 | 9 Desember 2026 | Versi awal, disusun dari Project Charter Kelompok 3 (status Draft) |
+| 1.1 | 10 Desember 2026 | Menambah daftar change request (§19.1): CR-01 booking lewat WhatsApp tanpa DP, CR-02 scan KTP/KTM. Modul 3.3, alur 8.1, BR-03, BR-06, data Booking, Q1, Q3, Q4, Q5, Q8, dan glosarium diberi catatan perubahan. Teks asal charter tetap dipertahankan |

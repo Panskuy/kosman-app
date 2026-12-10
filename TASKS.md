@@ -17,9 +17,9 @@ Kriteria penerimaan (✅ AC) diambil dari charter. Sub-task di bawahnya adalah r
 | Platform | Web (bukan mobile) |
 | Stack saat ini (repo) | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | Database & auth | PostgreSQL, Prisma 6, Better Auth |
-| Belum ditentukan | Kanal email/pengingat, mekanisme cron, library PDF/Excel, hosting produksi. Lihat [Keputusan Teknis](#8-keputusan-teknis-yang-perlu-diambil) |
+| Belum ditentukan | Library PDF/Excel, hosting produksi. Lihat [Keputusan Teknis](#8-keputusan-teknis-yang-perlu-diambil) |
 | Fase 1 | Minggu 5–7 (27 Okt – 16 Nov 2026): setup, akun, kamar, penghuni |
-| Fase 2 | Minggu 6–9 (3 – 30 Nov 2026): booking, pembayaran, notifikasi, komplain, pengumuman, keuangan, laporan, dashboard, integrasi |
+| Fase 2 | Minggu 6–9 (3 – 30 Nov 2026): booking (lewat WhatsApp sejak CR-01), pembayaran, notifikasi, komplain, pengumuman, keuangan, laporan, dashboard, integrasi |
 | UAT | Minggu 10 (1 – 7 Des 2026) |
 | Rilis | Minggu 11–12 (8 – 21 Des 2026) |
 | Anggaran infra | Domain Rp200rb, hosting + DB Rp1,2jt, storage Rp100rb (per tahun). Tools wajib versi gratis |
@@ -40,16 +40,15 @@ Kriteria penerimaan (✅ AC) diambil dari charter. Sub-task di bawahnya adalah r
 
 ## 1. Peran dan Hak Akses
 
-Charter menetapkan **tiga jenis akun**: Pemilik, Penjaga Kos, Penghuni. Calon penghuni bukan salah satu dari tiga akun itu, tapi tetap harus bisa melihat kamar dan booking (lihat [Pertanyaan Terbuka](#9-pertanyaan-terbuka) Q1).
+Charter menetapkan **tiga jenis akun**: Pemilik, Penjaga Kos, Penghuni. Calon penghuni bukan salah satu dari tiga akun itu, tapi tetap harus bisa melihat kamar dan booking (lihat [Pertanyaan Terbuka](#9-pertanyaan-terbuka) Q1). Sejak CR-01 (keputusan tim 10 Des 2026, menunggu persetujuan sponsor) booking dilakukan lewat WhatsApp tanpa DP dan tanpa akun; tiga baris booking charter diganti dua baris bertanda CR-01.
 
 | Fitur | Pemilik | Penjaga Kos | Penghuni | Calon Penghuni |
 |---|:-:|:-:|:-:|:-:|
 | Lihat daftar kamar publik (tipe, harga, fasilitas, foto, status) | ✔ | ✔ | ✔ | ✔ |
 | Tambah / ubah data kamar (tipe, harga, fasilitas, foto) | ✔ | ✖ | ✖ | ✖ |
 | Perbarui status kamar | ✔ | ✔ | ✖ | ✖ |
-| Booking kamar + unggah bukti DP | – | – | – | ✔ |
-| Verifikasi DP dan setujui booking | ✔ | ✖ | ✖ | ✖ |
-| Notifikasi booking baru | ✔ | ✖ | ✖ | ✖ |
+| Pesan kamar lewat WhatsApp, tanpa DP (CR-01) | – | – | – | ✔ |
+| Tandai kamar Terbooking setelah sepakat di WhatsApp (CR-01) | ✔ | ✔ | ✖ | ✖ |
 | Kelola data penghuni | ✔ | ? (Q2) | ✖ | ✖ |
 | Lihat foto KTP/KTM | ✔ | ✖ | ✖ | ✖ |
 | Unggah bukti pembayaran bulanan | ✖ | ✖ | ✔ | ✖ |
@@ -74,13 +73,13 @@ Charter menetapkan **tiga jenis akun**: Pemilik, Penjaga Kos, Penghuni. Calon pe
 ## 2. Aturan Bisnis Inti
 
 **Status kamar:** `KOSONG` → `TERBOOKING` → `TERISI` (dan bisa kembali ke `KOSONG`).
-- Berubah otomatis menjadi `TERBOOKING` setelah pemilik menyetujui booking.
-- Perubahan status tidak boleh menimbulkan bentrok data (dua booking disetujui untuk kamar yang sama, kamar terisi dibooking ulang, dsb.).
+- Charter: berubah otomatis menjadi `TERBOOKING` setelah pemilik menyetujui booking. **CR-01:** diubah manual oleh Pemilik atau Penjaga Kos setelah sepakat di WhatsApp, lalu otomatis `TERISI` saat penghuni didaftarkan.
+- Perubahan status tidak boleh menimbulkan bentrok data (dua admin mengubah status bersamaan, kamar berpenghuni diubah ke kosong, dsb.).
 - Ketersediaan tampil real-time di daftar kamar.
 
 **Status pembayaran bulanan:** `BELUM_BAYAR` → `MENUNGGU_VERIFIKASI` (bukti diunggah) → `LUNAS` (diverifikasi pemilik).
 - Status jadi lunas **hanya** setelah bukti diverifikasi pemilik.
-- Pengingat otomatis dikirim **H-3 sebelum jatuh tempo** lewat kanal **tidak berbayar** (email, atau link WhatsApp manual). WhatsApp Business API dan SMS gateway di luar scope.
+- Pengingat otomatis dikirim **H-3 sebelum jatuh tempo** lewat kanal **tidak berbayar**. Tim memilih notifikasi in-app (10 Des 2026). WhatsApp Business API dan SMS gateway di luar scope.
 
 **Status komplain:** `DITERIMA` → `DIPROSES` → `SELESAI`.
 - Komplain per kamar: wajib bisa melampirkan foto.
@@ -104,12 +103,12 @@ ERD dirancang DB di WBS 1.2.2. Daftar minimum yang harus tercakup:
 |---|---|
 | `User` | nama, email/username, password hash, role (`PEMILIK`, `PENJAGA`, `PENGHUNI`) |
 | `Kamar` | nomor/nama, tipe (`AC`/`NON_AC`), harga, fasilitas, foto (banyak), status |
-| `Penghuni` | relasi ke `User` dan `Kamar`, foto KTP/KTM, no HP aktif, kontak darurat, tanggal masuk, tanggal jatuh tempo |
-| `Booking` | kamar, data calon penghuni, bukti DP, status (`MENUNGGU`, `DISETUJUI`, `DITOLAK`), waktu |
+| `Penghuni` | relasi ke `User` dan `Kamar`, foto KTP/KTM, jenis kelamin (CR-02), no HP aktif, kontak darurat, tanggal masuk, tanggal jatuh tempo |
+| `Booking` | **Tidak dipakai sejak CR-01** (booking lewat WhatsApp). Tabelnya masih ada di skema dan dihapus lewat migrasi baru setelah CR disetujui |
 | `Pembayaran` | penghuni, periode (bulan/tahun), nominal, bukti, status, diverifikasi oleh, waktu verifikasi |
 | `Komplain` | jenis (`KAMAR`/`UMUM`), kamar (jika per kamar), pembuat, deskripsi, foto, status, riwayat status |
 | `Pengumuman` | judul, isi, pengirim, waktu |
-| `TransaksiKeuangan` | jenis (`PEMASUKAN`/`PENGELUARAN`), kategori, nominal, tanggal, keterangan, relasi opsional ke `Pembayaran`/`Booking` |
+| `TransaksiKeuangan` | jenis (`PEMASUKAN`/`PENGELUARAN`), kategori, nominal, tanggal, keterangan, relasi opsional ke `Pembayaran` (relasi ke `Booking` ikut dihapus bersama tabelnya) |
 | `KategoriKeuangan` | nama, jenis |
 | `Notifikasi` (opsional) | penerima, tipe, isi, status kirim, waktu |
 
@@ -118,7 +117,7 @@ ERD dirancang DB di WBS 1.2.2. Daftar minimum yang harus tercakup:
 ## 4. Urutan Kerja dan Jalur Kritis
 
 ```
-1.3.1 Setup ──┬─> 1.3.2 Auth ──┬─> 1.4.1 Booking
+1.3.1 Setup ──┬─> 1.3.2 Auth ──┬─> 1.4.1 Booking (WhatsApp, CR-01)
               │                ├─> 1.4.2 Pembayaran ──┬─> 1.4.3 Pengingat H-3
               │                │                      └─┐
               │                ├─> 1.4.4 Komplain ──────┼─> 1.4.8 Dashboard
@@ -185,7 +184,7 @@ Butuh: 1.3.1.3
   - [x] Upload dan hapus foto kamar (maks 8, JPG/PNG/WebP 5 MB, tipe dicek dari isi file)
   - [x] Ubah status (`KOSONG`/`TERBOOKING`/`TERISI`): tidak bisa `KOSONG` selama ada penghuni di kamar
   - [x] Cegah bentrok data: ubah status hanya berhasil jika status belum diubah orang lain (cek status lama dalam transaksi)
-  - [ ] Tolak `KOSONG` jika masih ada booking `DISETUJUI` (menunggu modul Booking 1.4.1)
+  - ~~Tolak `KOSONG` jika masih ada booking `DISETUJUI`~~ Gugur oleh CR-01: tidak ada data booking di aplikasi
 - [x] 1.3.3.2 Buat antarmuka pengelolaan data kamar (2 hari) [FE]
   - [x] Halaman daftar kamar publik untuk calon penghuni (`/kamar`, tanpa cache)
   - [x] Halaman detail kamar (`/kamar/[slug]`, admin `/admin/kamar/[slug]`; slug dari nomor kamar, mis. `/kamar/a3`)
@@ -234,21 +233,21 @@ Semua modul di bawah butuh **1.3.2.3** (hak akses terverifikasi) selesai dulu.
 ### 1.4.1 Modul Booking dan Persetujuan → Deliverable 3.3
 PIC: BE + FE · 5 hari (PERT: 5,33 hari, σ = 1) · Minggu 6–9 · Risiko: RISK 04 · Float 2 hari
 
-- [ ] 1.4.1.1 Bangun API booking, unggah bukti DP, notifikasi ke pemilik (2 hari) [BE]
-  - [ ] Calon penghuni memilih kamar berstatus `KOSONG` lalu mengirim booking
-  - [ ] Upload bukti DP
-  - [ ] Notifikasi ke Pemilik saat ada booking baru (in-app dan/atau email)
-  - [ ] Endpoint setujui / tolak booking (Pemilik), sekaligus verifikasi DP
-  - [ ] Saat disetujui: status kamar otomatis `TERBOOKING` dalam satu transaksi
-  - [ ] Tolak booking kedua jika kamar sudah `TERBOOKING`/`TERISI`
-  - [ ] DP yang disetujui tercatat sebagai pemasukan (lihat 1.4.6)
-- [ ] 1.4.1.2 Buat antarmuka booking dan persetujuan booking (2 hari) [FE]
-  - [ ] Form booking di halaman detail kamar
-  - [ ] Halaman daftar booking masuk untuk Pemilik (lihat bukti DP, setujui/tolak)
-  - [ ] Badge/penanda notifikasi booking baru
-- [ ] 1.4.1.3 Verifikasi terhadap AC deliverable 3.3 (1 hari)
+> **CR-01 (keputusan tim 10 Des 2026, menunggu persetujuan sponsor):** booking lewat WhatsApp, tanpa DP dan tanpa akun calon penghuni. Rincian charter (form booking, unggah DP, notifikasi ke pemilik, antrean persetujuan) diganti rincian di bawah. Kebutuhan lengkap: PRD §3.3 bagian "Perubahan CR-01" (FR-BKG-W1 sampai W5).
 
-✅ AC: Calon penghuni dapat memilih dan booking kamar serta mengunggah bukti DP; pemilik menerima notifikasi; status kamar otomatis berubah menjadi "Terbooking" setelah pemilik menyetujui.
+- [x] 1.4.1.1 Tombol pesan lewat WhatsApp di halaman kamar publik [BE + FE]
+  - [x] Kamar Kosong: "Pesan lewat WhatsApp"; kamar lain: "Tanya ketersediaan lewat WhatsApp". Nomor dari env `WA_PENGELOLA`; kosong berarti tombol tidak tampil (FR-BKG-W1)
+  - [x] Pesan terisi otomatis: nomor kamar, harga, ukuran, tautan halaman kamar, isian nama dan rencana mulai tinggal (`pesanWaKamar`, FR-BKG-W2)
+  - [x] Tanpa DP, tanpa unggahan, tanpa akun calon penghuni (FR-BKG-W3)
+- [x] 1.4.1.2 Status kamar dan pendaftaran penghuni setelah sepakat [BE + FE]
+  - [x] Pemilik dan Penjaga Kos menandai kamar `TERBOOKING` lewat kontrol ubah status (dibangun di 1.3.3.1, FR-BKG-W4)
+  - [x] Pemilik mendaftarkan akun dan data hunian dalam satu langkah, kamar otomatis `TERISI` (dibangun di 1.3.4, FR-BKG-W5)
+- [ ] Setelah CR-01 disetujui: hapus tabel `Booking`, relasinya di `User`, `Kamar`, `Penghuni`, `TransaksiKeuangan`, dan TODO folder `bukti-dp` di `/api/files`, lewat migrasi baru [DB + BE]
+- [ ] 1.4.1.3 Verifikasi terhadap AC pengganti (1 hari)
+
+✅ AC pengganti (CR-01, usulan): calon penghuni dapat memilih kamar dan menghubungi pengelola lewat WhatsApp dengan pesan berisi kamar yang dipilih; pengelola dapat menandai kamar "Terbooking"; kamar otomatis "Terisi" saat penghuni didaftarkan.
+
+AC asal charter, berlaku sampai CR-01 disetujui: Calon penghuni dapat memilih dan booking kamar serta mengunggah bukti DP; pemilik menerima notifikasi; status kamar otomatis berubah menjadi "Terbooking" setelah pemilik menyetujui.
 
 ### 1.4.2 Modul Pembayaran dan Riwayat Transaksi → Deliverable 3.5
 PIC: BE + FE · 5 hari · Minggu 6–9 · Risiko: RISK 04 · **Float 1 hari** (1.4.2.1)
@@ -274,12 +273,12 @@ PIC: BE + FE · 5 hari · Minggu 6–9 · Risiko: RISK 04 · **Float 1 hari** (1
 PIC: BE · 4 hari · Minggu 6–9 · Risiko: RISK 04 · **Float 1 hari**
 Butuh: 1.4.2.1
 
-- [ ] 1.4.3.1 Tentukan kanal notifikasi tidak berbayar dan templat pesan (1 hari)
-  - [ ] Pilih: email (SMTP/layanan free tier) dan/atau link `wa.me` dengan pesan siap kirim
-  - [ ] Templat pesan pengingat tagihan
-- [ ] 1.4.3.2 Bangun penjadwal pengingat otomatis H-3 sebelum jatuh tempo (2 hari)
-  - [ ] Job terjadwal harian (cron) yang mencari tagihan `BELUM_BAYAR` dengan jatuh tempo 3 hari lagi
-  - [ ] Kirim pengingat, catat status kirim, jangan kirim dobel
+- [x] 1.4.3.1 Tentukan kanal notifikasi tidak berbayar dan templat pesan (1 hari)
+  - [x] Pilih: **notifikasi in-app** di beranda penghuni (keputusan tim 10 Des 2026; tanpa email, tanpa dependensi baru)
+  - [x] Templat pesan pengingat tagihan (`src/features/pembayaran/pengingat.ts`)
+- [x] 1.4.3.2 Bangun penjadwal pengingat otomatis H-3 sebelum jatuh tempo (2 hari)
+  - [x] Job terjadwal harian (cron) yang mencari tagihan `BELUM_BAYAR` dengan jatuh tempo 3 hari lagi (`/api/cron/pengingat-tagihan`, dipanggil crontab server)
+  - [x] Kirim pengingat, catat status kirim, jangan kirim dobel
 - [ ] 1.4.3.3 Verifikasi pengiriman pengingat H-3 (1 hari)
 
 ✅ AC: Pengingat terkirim H-3 sesuai AC deliverable 3.5.
@@ -322,7 +321,7 @@ PIC: BE + DB · 4 hari · Minggu 6–9 · Risiko: RISK 04 · **Kritis** (1.4.6.1
   - [x] Tabel `TransaksiKeuangan` (jenis, kategori, nominal, tanggal, keterangan)
 - [x] 1.4.6.2 Bangun API pencatatan pemasukan dan pengeluaran (2 hari) [BE]
   - [x] CRUD transaksi manual (Pemilik): `catatTransaksi`, `ubahTransaksi`, `hapusTransaksi`; jenis mengikuti kategori; transaksi otomatis tidak bisa diubah atau dihapus
-  - [x] Pemasukan otomatis dari pembayaran bulanan yang diverifikasi (1.4.2). DP yang disetujui menyusul bersama modul booking 1.4.1
+  - [x] Pemasukan otomatis dari pembayaran bulanan yang diverifikasi (1.4.2). Tidak ada pemasukan DP: booking tanpa DP (CR-01)
   - [x] Antarmuka input dan daftar transaksi [FE]: `/admin/keuangan` (per bulan, total pemasukan, pengeluaran, selisih), `/admin/keuangan/baru`, `/admin/keuangan/[id]/ubah`
 - [ ] 1.4.6.3 Verifikasi terhadap AC deliverable 3.8 (1 hari)
 
@@ -352,7 +351,7 @@ Butuh: 1.3.3.3, 1.4.2.1, 1.4.4.1
 - [x] 1.4.8.1 Bangun API rekap status kamar, penghuni, pembayaran, komplain (1,5 hari) [BE]
   - [x] Satu endpoint yang mengembalikan semua kamar + status + harga + fasilitas + detail penghuni (jika terisi) + status bayar bulan berjalan + flag komplain aktif (`ambilRekapKamar` di `features/dashboard/server/dashboard-queries.ts`)
   - [x] Field foto KTP hanya dikirim jika role = Pemilik (untuk Penjaga path file tidak diambil dari database)
-  - [x] Panel "Perlu tindakan" (`ambilPerluTindakan`): bukti bayar menunggu (hanya Pemilik), komplain belum ditanggapi, tagihan lewat jatuh tempo. Baris booking menunggu modul 1.4.1
+  - [x] Panel "Perlu tindakan" (`ambilPerluTindakan`): bukti bayar menunggu (hanya Pemilik), komplain belum ditanggapi, tagihan lewat jatuh tempo. Tidak ada baris booking: booking lewat WhatsApp (CR-01)
 - [x] 1.4.8.2 Buat antarmuka dashboard dengan penanda warna komplain (1,5 hari) [FE]
   - [x] Grid/daftar kamar dengan badge status (terisi/kosong/terbooking)
   - [x] Warna berbeda untuk kamar dengan komplain aktif (tepi merah dan teks "Komplain aktif")
@@ -367,7 +366,7 @@ PIC: QA + BE · 4 hari · Minggu 9 · Risiko: RISK 04 · **Kritis**
 Butuh: 1.3.5.3 dan 1.4.1.3 s.d. 1.4.8.3
 
 - [ ] 1.4.9.1 Integrasikan seluruh modul fase 1 dan fase 2 (1,5 hari) [BE]
-  - [ ] Alur ujung ke ujung: booking → disetujui → jadi penghuni → tagihan → pengingat → bayar → verifikasi → masuk laporan
+  - [ ] Alur ujung ke ujung: pesan lewat WhatsApp → kamar Terbooking → didaftarkan jadi penghuni → tagihan → pengingat → bayar → verifikasi → masuk laporan
   - [ ] Komplain → muncul di dashboard → selesai → warna hilang
 - [ ] 1.4.9.2 Susun dan eksekusi unit test setiap modul (1,5 hari) [QA]
 - [ ] 1.4.9.3 Tindak lanjuti temuan bug integrasi (1 hari) [BE]
@@ -419,9 +418,9 @@ Charter tidak menentukan hal-hal ini. Harus diputuskan di 1.2.1 / 1.3.1, dengan 
 
 - [x] Database dan ORM: **PostgreSQL + Prisma 6** (skema di `prisma/schema.prisma`)
 - [x] Library autentikasi / mekanisme sesi: **Better Auth** (email + password, plugin admin untuk role; pendaftaran publik dimatikan)
-- [x] Penyimpanan file: **disk server** di folder `UPLOAD_DIR`, lewat `src/server/storage` (bisa diganti object storage tanpa ubah modul). File `publik/` (foto kamar) bebas dibaca; file `privat/identitas` (KTP/KTM) hanya dilayani untuk Pemilik; `privat/bukti-bayar` untuk Pemilik dan penghuni pemilik tagihannya; `privat/komplain` untuk Pemilik, Penjaga, dan pelapornya; folder privat lain (bukti DP) ditolak `/api/files` sampai aturan izinnya dibuat di modulnya. Folder wajib ikut backup VPS
-- [ ] Kanal pengingat: email (layanan apa) atau link WhatsApp manual
-- [ ] Mekanisme cron untuk pengingat H-3 di hosting yang dipilih
+- [x] Penyimpanan file: **disk server** di folder `UPLOAD_DIR`, lewat `src/server/storage` (bisa diganti object storage tanpa ubah modul). File `publik/` (foto kamar) bebas dibaca; file `privat/identitas` (KTP/KTM) hanya dilayani untuk Pemilik; `privat/bukti-bayar` untuk Pemilik dan penghuni pemilik tagihannya; `privat/komplain` untuk Pemilik, Penjaga, dan pelapornya; folder privat lain ditolak `/api/files` (folder bukti DP tidak dipakai sejak CR-01). Folder wajib ikut backup VPS
+- [x] Kanal pengingat: **notifikasi in-app** di beranda penghuni (10 Des 2026)
+- [x] Mekanisme cron untuk pengingat H-3: **crontab server** memanggil `POST /api/cron/pengingat-tagihan` dengan header `CRON_SECRET` sekali sehari (cara pasang di README bagian Produksi)
 - [ ] Library export PDF dan Excel
 - [ ] Hosting produksi
 
@@ -431,14 +430,14 @@ Charter tidak menentukan hal-hal ini. Harus diputuskan di 1.2.1 / 1.3.1, dengan 
 
 Belum dijawab charter. Bawa ke BA/PM sebelum implementasi modul terkait.
 
-1. **[USULAN: booking tanpa login; setelah disetujui, Pemilik membuatkan akun Penghuni]** **Akun calon penghuni.** Charter hanya punya tiga akun. Apakah calon penghuni booking tanpa login (isi nama + no HP + upload DP), atau perlu registrasi? Bagaimana booking yang disetujui berubah jadi akun Penghuni?
+1. **[DIJAWAB 10 Des 2026: pemesanan lewat WhatsApp; setelah sepakat, Pemilik mendaftarkan akun dan data hunian sekaligus dengan isian wajib lengkap]** **Akun calon penghuni.** Charter hanya punya tiga akun. Apakah calon penghuni booking tanpa login (isi nama + no HP + upload DP), atau perlu registrasi? Bagaimana booking yang disetujui berubah jadi akun Penghuni?
 2. **[ASUMSI dipakai: Penjaga hanya melihat data penghuni, tanpa foto KTP]** **Hak Penjaga Kos** untuk mengelola data penghuni (selain foto KTP) dan melihat riwayat transaksi. Tidak disebut eksplisit.
-3. **[ASUMSI dipakai: otomatis `TERISI` saat data penghuni dimasukkan ke kamar; otomatis `KOSONG` saat penghuni keluar/pindah]** **Transisi `TERBOOKING` → `TERISI`.** Kapan dan oleh siapa (saat penghuni masuk? otomatis saat data penghuni dibuat?).
-4. **Booking ditolak.** Apa yang terjadi pada DP dan status kamar?
-5. **[ASUMSI dipakai di modul pembayaran: bulan pertama ditagih seperti bulan lain, DP tidak mengurangi tagihan]** **Nominal DP dan deposit.** Tetap atau per kamar? Apakah DP sama dengan deposit?
+3. **[ASUMSI dipakai, dikukuhkan CR-01: `TERBOOKING` diubah manual oleh Pemilik atau Penjaga Kos; otomatis `TERISI` saat data penghuni dimasukkan ke kamar; otomatis `KOSONG` saat penghuni keluar/pindah]** **Transisi `TERBOOKING` → `TERISI`.** Kapan dan oleh siapa (saat penghuni masuk? otomatis saat data penghuni dibuat?).
+4. **[TIDAK BERLAKU sejak CR-01: tidak ada DP dan tidak ada persetujuan booking di aplikasi]** **Booking ditolak.** Apa yang terjadi pada DP dan status kamar?
+5. **[DP: tidak ada (CR-01). ASUMSI dipakai di modul pembayaran: bulan pertama ditagih seperti bulan lain. Nominal deposit belum ditentukan]** **Nominal DP dan deposit.** Tetap atau per kamar? Apakah DP sama dengan deposit?
 6. **[ASUMSI dipakai: ikut tanggal masuk; tanggal 29–31 dibulatkan ke 28]** **Tanggal jatuh tempo.** Tanggal tetap tiap bulan atau mengikuti tanggal masuk penghuni?
 7. **Kategori pemasukan/pengeluaran** dan **format laporan keuangan.** Menurut asumsi charter ditetapkan bersama pemilik saat analisis kebutuhan.
-8. **Notifikasi booking ke pemilik.** Cukup in-app, atau juga email?
+8. **[TIDAK BERLAKU sejak CR-01: pesanan masuk lewat chat WhatsApp pengelola]** **Notifikasi booking ke pemilik.** Cukup in-app, atau juga email?
 
 ---
 
@@ -458,6 +457,95 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 ## 11. Catatan Perubahan
 
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
+
+### 10 Des 2026 (11)
+
+- **Jenis kelamin pasangan sekamar** (perluasan CR-02). Kolom `pasanganJenisKelamin`, migrasi `20261210150000_jenis_kelamin_pasangan`; wajib jika "Tinggal bersama pasangan" dicentang, dikosongkan saat pasangan dihapus.
+  - Scan KTP pasangan memilihnya otomatis dengan aturan yang sama seperti penghuni (pilihan admin tidak ditimpa).
+  - Tampil di detail penghuni dan profil; peringatan "belum diisi" di detail penghuni juga mencakup pasangan.
+
+### 10 Des 2026 (10)
+
+- **Form catat dan ubah transaksi ditata ulang** (`/admin/keuangan/baru`, `/admin/keuangan/[id]/ubah`).
+  - Jenis (Pengeluaran lebih dulu, lalu Pemasukan) dipilih sebelum kategori; kategori tampil sebagai tombol pilihan sesuai jenis, bukan dropdown bertingkat. Ganti jenis mengosongkan kategori yang tidak cocok.
+  - Kolom nominal berawalan "Rp" dan menampilkan hasil bacanya ("Terbaca Rp150.000").
+  - Ringkasan sebelum simpan, dengan tanda dan warna yang sama seperti di daftar transaksi: "Pengeluaran Servis AC, 10 Desember 2026 −Rp150.000".
+  - Komponen `PilihanTombol` dipindah ke `components/ui` dan dipakai juga oleh form penghuni.
+
+### 10 Des 2026 (9)
+
+- **Antrean verifikasi bukti bayar ditata ulang** (`/admin/pembayaran`, hanya Pemilik).
+  - Bukti yang paling lama menunggu tampil besar (struk utuh, tidak terpotong) di samping nominal tagihan, supaya nominal dan nama pengirim bisa dicocokkan tanpa membuka foto. Tombol utamanya "Terima pembayaran" dan "Tolak bukti".
+  - Bukti lain di daftar ringkas "Berikutnya", semua tombolnya sekunder. Sebelumnya tiap kartu sama besar dan hanya kartu pertama yang tombolnya berwarna.
+  - Penanda "Dikirim N hari lewat jatuh tempo" jika bukti dikirim setelah jatuh tempo (hari kalender WIB).
+  - `GaleriFoto` mendapat opsi `muat="contain"` untuk dokumen.
+
+### 10 Des 2026 (8)
+
+- **Dokumentasi disesuaikan dengan CR-01: booking lewat WhatsApp, tanpa DP** (keputusan tim, menunggu persetujuan sponsor).
+  - PRD: catatan CR-01 di ringkasan, tujuan, pemangku kepentingan, hak akses, modul 3.3 (FR-BKG-W1 sampai W5 dan AC pengganti), alur 8.1, BR-03, BR-06, data Booking, Q1/Q3/Q4/Q5/Q8, glosarium; daftar change request baru di §19.1. Teks asal charter dipertahankan.
+  - TASKS: matriks hak akses, aturan status kamar, entitas `Booking`, modul 1.4.1 diganti rincian CR-01 (sudah terbangun: tombol WhatsApp, status Terbooking manual, pendaftaran satu langkah), butir DP di 1.3.3, 1.4.6, 1.4.8, 1.4.9, §8, dan §9.
+  - DESIGN, ATURAN-KODE, STRUKTUR-FOLDER, README: contoh dan rujukan booking disesuaikan.
+  - Sisa setelah CR disetujui: migrasi penghapusan tabel `Booking` beserta relasinya.
+
+### 10 Des 2026 (7)
+
+- **Jenis kelamin penghuni, dibaca dari KTP** (perluasan CR-02, menunggu persetujuan sponsor).
+  - Skema: enum `JenisKelamin` (`LAKI_LAKI`, `PEREMPUAN`) dan kolom `Penghuni.jenisKelamin`, migrasi `20261210120000_jenis_kelamin_penghuni`. Kolom boleh kosong di database hanya untuk penghuni yang didaftarkan sebelumnya; form tambah dan ubah mewajibkannya.
+  - Form penghuni: pilihan "Jenis kelamin" di bagian Kontak dan identitas. Scan KTP memilihnya otomatis dari baris "Jenis Kelamin" (toleran salah baca seperti "PEREMPUA N", "LAKHLAKI"; KTP WNA "MALE"/"FEMALE"). Pilihan yang sudah dibuat admin atau sudah tersimpan tidak ditimpa. KTM umumnya tidak mencantumkannya, jadi pesan scan meminta isi manual.
+  - Tanpa label "Jenis Kelamin" yang terbaca, hanya kata LAKI-LAKI atau PEREMPUAN yang terbaca utuh yang dipakai; selebihnya dibiarkan kosong, bukan ditebak.
+  - Ditampilkan di detail penghuni (bagian "Data diri dan kontak", "Belum diisi" untuk data lama) dan di profil penghuni.
+  - Penghuni lama: detail penghuni aktif menampilkan peringatan "Jenis kelamin penghuni ini belum diisi" dengan tautan ke Ubah data.
+
+### 10 Des 2026 (6)
+
+- **Pengingat tagihan H-3 (1.4.3.1 dan 1.4.3.2)**, kanal **in-app** sesuai keputusan tim.
+  - Endpoint `POST /api/cron/pengingat-tagihan` dilindungi `CRON_SECRET` (env baru, opsional di lokal). Tanpa kunci atau kunci salah: 401; kunci belum diisi: 503.
+  - Job (`src/server/jobs/pengingat-tagihan.ts`) mencari tagihan `BELUM_BAYAR` yang belum diingatkan dengan jatuh tempo hari ini sampai H+3 (WIB). Normalnya tertangkap tepat di H-3; jika job sempat tidak jalan, pengingat tetap dikirim sebelum jatuh tempo.
+  - Tidak dobel: `pengingatTerkirimPada` diisi dengan syarat masih kosong, dalam satu transaksi dengan pembuatan notifikasi `PENGINGAT_TAGIHAN`. Satu tagihan gagal tidak menghentikan yang lain.
+  - Beranda penghuni menampilkan pengingat yang belum ditutup (maks. 3) dengan tombol "Buka tagihan" dan "Tutup pengingat". Pengingat otomatis tertutup saat bukti bayar tagihan itu diunggah.
+  - Yang perlu dipasang saat deploy (1.6.2): isi `CRON_SECRET` dan pasang crontab harian (README bagian Produksi).
+  - Sisa: 1.4.3.3 verifikasi pengiriman H-3 di server (UAT).
+
+### 10 Des 2026 (5)
+
+- **Profil penghuni dilengkapi** (DESIGN.md §7: "data diri yang boleh dilihat"). Sebelumnya hanya nama, email, dan form ganti password.
+  - Menampilkan kamar dan sewa (nomor, tipe, ukuran, sewa per bulan, tanggal masuk, jatuh tempo), data diri (nama, email login, nomor HP, jenis identitas tersimpan tanpa fotonya), pasangan sekamar jika ada, dan kontak darurat. Nomor kamar tampil sebagai pelat di kepala halaman.
+  - Data hanya bisa dibaca, karena diisi pengelola. Tombol "Minta perbaikan lewat WhatsApp" membuka chat ke nomor pengelola (WA_PENGELOLA) dengan nama dan kamar penghuni sudah tertulis.
+  - Ganti password dilipat dalam baris "Akun" bersama tombol Keluar.
+  - Izin baru `penghuni: read-own` hanya untuk role Penghuni; query `ambilProfilSaya` mengambil data berdasarkan ID sesi dan tidak pernah memilih path foto identitas.
+
+### 10 Des 2026 (4)
+
+- **Scan KTP/KTM dengan OCR di form penghuni** (di luar charter awal, dikerjakan dulu; **menunggu persetujuan change request dari PM**).
+  - Saat foto identitas dipilih (JPG/PNG/WebP), browser admin membaca tulisan di kartu dengan tesseract.js (model bahasa Indonesia). Foto tidak dikirim ke layanan luar; mesin OCR dan model bahasa disalin ke `public/ocr` oleh `scripts/salin-ocr.mjs` (otomatis sebelum `dev` dan `build`, tidak di-commit).
+  - Jenis kartu dikenali dari isinya: KTP dari tulisan "KARTU TANDA PENDUDUK", atau "PROVINSI" + NIK, atau label kolom KTP; KTM dari nama perguruan tinggi (UNIVERSITAS, INSTITUT, POLITEKNIK, SEKOLAH TINGGI, AKADEMI). Pilihan jenis identitas ikut disesuaikan.
+  - Nama diambil dari baris "Nama" (toleran salah baca OCR), atau baris di bawah NIK (KTP) / di dekat NIM (KTM), lalu diisikan ke Nama lengkap. Nama yang sudah diketik admin tidak ditimpa. KTP pasangan juga dibaca untuk mengisi nama pasangan.
+  - OCR tidak selalu benar: hasil hanya isian awal dan admin diminta mencocokkan dengan kartu. Kartu yang tidak dikenali hanya diberi peringatan; data tetap bisa diisi manual dan disimpan. PDF tidak dipindai.
+  - CSP `script-src` ditambah `'wasm-unsafe-eval'` untuk WebAssembly mesin OCR.
+  - Dependensi baru: `tesseract.js` 7 dan `@tesseract.js-data/ind` (bundel di browser hanya dimuat saat scan pertama).
+  - Foto diolah sebelum dibaca: diseragamkan ke 1800 px, abu-abu, kontras diregangkan supaya motif latar KTP memutih. Dibaca sampai 4 kali dengan mode tata letak berbeda, berhenti begitu jenis dan nama didapat. Parser tahan sampah di depan label, tanda kutip sebagai pemisah, dan "!" yang terbaca untuk huruf I (dari uji foto KTP berlatar biru bermotif yang awalnya gagal).
+  - Perlu diuji dengan foto KTP/KTM asli oleh tim (tanpa menyimpan fotonya ke repo); pengujian otomatis memakai teks dan gambar kartu fiktif.
+
+### 10 Des 2026 (3)
+
+- **Form penghuni (daftarkan dan ubah) dibuat lebar untuk desktop**: tiap bagian jadi satu baris, judul dan keterangan di kiri (15rem) dan isian di kanan dalam grid 2 kolom (kontak darurat 3 kolom mulai `xl`). Batas `max-w-2xl` di halaman Daftarkan dan Ubah penghuni dilepas. Tombol Simpan di kanan bawah. Di HP tetap satu kolom.
+
+### 10 Des 2026 (2)
+
+- **Aturan hunian** (dari tim): satu kamar boleh diisi 2 orang hanya jika suami-istri; selain itu 1 orang per kamar, bebas siapa saja asal terdata. Harga sewa sama berapa pun penghuninya. Bukti nikah cukup diperiksa langsung, tidak diunggah.
+  - Kolom baru di `penghuni`: `pasanganNama`, `pasanganNoHp`, `pasanganFotoIdentitasPath` (migrasi `20261210090000_pasangan_penghuni`, dengan CHECK agar nama dan KTP pasangan selalu diisi bersamaan).
+  - Pasangan tidak punya akun sendiri. Tagihan, komplain, dan pengumuman tetap lewat akun penghuni utama (1 kamar 1 akun, 2 KTP).
+  - Form penghuni punya bagian "Tinggal bersama pasangan (suami/istri)": nama, nomor HP, dan KTP pasangan, semuanya wajib. Saat diubah, KTP lama tetap dipakai jika tidak diganti; melepas centang menghapus data dan file KTP pasangan.
+  - KTP pasangan disimpan privat dan hanya bisa dibuka Pemilik (route `/api/files` mengenali kedua kolom KTP). Hapus penghuni ikut menghapus kedua file KTP.
+  - Detail penghuni menampilkan bagian "Pasangan sekamar" dan dua KTP; daftar penghuni menulis "bersama [nama pasangan]".
+- **Pendaftaran penghuni dalam satu langkah** (alur: deal lewat WhatsApp, lalu Pemilik mendaftarkan).
+  - "Daftarkan penghuni" membuat akun login dan data hunian sekaligus: nama, email, password awal, kamar, tanggal masuk, nomor HP, identitas, dan kontak darurat. Setelah berhasil, data login tampil sekali untuk diteruskan ke penghuni.
+  - Semua isian wajib, termasuk hubungan kontak darurat (sebelumnya opsional).
+  - Urutan di server: cek kamar, simpan KTP, buat akun, lalu tempati kamar + simpan data dalam satu transaksi. Jika gagal di tengah, akun dibatalkan (`auth.api.removeUser`) dan file KTP dihapus.
+  - Menu Akun Pengguna kini hanya membuat akun Penjaga; Server Action `buatAkun` menolak role penghuni. Banner akun penghuni tanpa data tetap ada sebagai jaring pengaman jika pembatalan akun gagal.
+  - Pembuatan akun dipindah ke `src/features/auth/server/akun.ts` (`buatAkunLogin`, `batalkanAkunLogin`), bukan file "use server", agar tidak bisa dipanggil langsung dari browser. `InfoLoginSalin` dan `PasswordBaruField` dipindah ke `src/components/shared/` karena dipakai dua modul.
+  - Test: `tests/unit/aturan-kamar-penghuni.test.ts` (pendaftaran, pasangan, hapus), `tests/unit/pengguna.test.ts` (baru), `tests/unit/akses-file.test.ts`, `tests/unit/validasi.test.ts`.
 
 ### 10 Des 2026
 

@@ -6,7 +6,7 @@ Arah visual dan sistem desain untuk seluruh layar KOSMAN. Dokumen ini jadi acuan
 |---|---|
 | Arah terpilih | **Opsi A · Jahe Hangat** (dipilih 9 Desember 2026 dari lima opsi) |
 | Figma | File "KOSMAN · Opsi Arah UI", halaman "5 opsi · target 18–30", section "A · Jahe Hangat" ([buka](https://www.figma.com/design/VPs8z3bJTJBMsZiTvOzkVA?node-id=18-370)) |
-| Layar yang sudah digambar | Daftar kamar (HP), detail kamar + booking (HP), beranda penghuni (HP), dashboard kamar admin (desktop) |
+| Layar yang sudah digambar | Daftar kamar (HP), detail kamar + booking (HP; sejak CR-01 form booking diganti tombol WhatsApp), beranda penghuni (HP), dashboard kamar admin (desktop) |
 | Kebutuhan produk | [PRD.md](PRD.md) |
 | Aturan kode | [docs/ATURAN-KODE.md](docs/ATURAN-KODE.md) |
 
@@ -188,9 +188,9 @@ Pelat **tidak** dipakai untuk label lain, supaya maknanya tetap "ini nomor kamar
 
 | Varian | Tampilan | Pemakaian |
 |---|---|---|
-| Utama | Latar `brand`, teks putih, hover `brand-hover` | Satu per layar: "Kirim booking", "Unggah bukti bayar", "Verifikasi DP" |
+| Utama | Latar `brand`, teks putih, hover `brand-hover` | Satu per layar: "Pesan lewat WhatsApp", "Unggah bukti bayar", "Terima pembayaran" |
 | Sekunder | Latar `permukaan`, tepi `garis-input`, teks `tinta` | "Buat komplain baru", "Buka komplain", "Lihat tagihan" |
-| Bahaya | Latar `danger`, teks putih | Aksi merusak yang dikonfirmasi lewat dialog: "Nonaktifkan akun", "Tolak booking" |
+| Bahaya | Latar `danger`, teks putih | Aksi merusak yang dikonfirmasi lewat dialog: "Nonaktifkan akun", "Hapus kamar" |
 | Tautan | Teks `brand` 600, tanpa latar | "Lihat semua", "Kembali", "Masuk" |
 
 - Tinggi minimal 44 px di HP (`h-11`). Ukuran kecil 36 px (`h-9`) hanya boleh di baris tabel admin desktop.
@@ -203,7 +203,7 @@ Pelat **tidak** dipakai untuk label lain, supaya maknanya tetap "ini nomor kamar
 - Tinggi 48 px, radius 10, latar `permukaan`, tepi `garis-input`, isi 16 px.
 - Label di atas input (Jakarta 600 14). Placeholder hanya contoh format, misalnya "08xxxxxxxxxx" atau "Nama sesuai KTP", dan tidak menggantikan label.
 - Galat ditulis di bawah input dengan warna `danger` dan dihubungkan lewat `aria-describedby`. Tepi input ikut berubah `danger`.
-- Kotak unggah: tepi putus-putus `garis-input`, judul "Unggah bukti transfer DP", dan keterangan batas file "Foto JPG, PNG, WEBP atau PDF, maksimal 5 MB". Setelah file dipilih, tampilkan nama file dan tombol "Ganti file".
+- Kotak unggah: tepi putus-putus `garis-input`, judul "Unggah bukti transfer", dan keterangan batas file "Foto JPG, PNG, WEBP atau PDF, maksimal 5 MB". Setelah file dipilih, tampilkan nama file dan tombol "Ganti file".
 
 ### 6.3 Chip status
 
@@ -217,14 +217,11 @@ Radius 6, padding 3 × 9, Jakarta 600 12, pasangan warna dari §2.1. Teks chip s
 | Pembayaran | `BELUM_BAYAR` | Belum bayar | danger |
 | | `MENUNGGU_VERIFIKASI` | Menunggu verifikasi | warn |
 | | `LUNAS` | Lunas | ok |
-| Booking | `MENUNGGU` | Menunggu verifikasi | warn |
-| | `DISETUJUI` | Disetujui | ok |
-| | `DITOLAK` | Ditolak | danger |
 | Komplain | `DITERIMA` | Diterima | netral |
 | | `DIPROSES` | Diproses | warn |
 | | `SELESAI` | Selesai | ok |
 
-Alur booking ditolak masih menunggu keputusan pemilik (PRD Q4). Chip "Ditolak" disiapkan, tetapi isinya mengikuti keputusan itu.
+Status booking (`MENUNGGU`, `DISETUJUI`, `DITOLAK`) tidak punya chip: sejak CR-01 booking terjadi di WhatsApp dan aplikasi hanya mencatat status kamar Terbooking.
 
 ### 6.4 Kartu kamar (publik)
 
@@ -249,7 +246,7 @@ Lebar 154 px dalam grid yang membungkus otomatis, radius 14, padding 12, semua u
 1. Pelat nomor dan tipe (AC/Non-AC).
 2. Chip status kamar.
 3. Nama penghuni. Untuk kamar kosong ditulis "Belum ada penghuni".
-4. Status bayar bulan berjalan, misalnya "Bayar: Lunas" atau "Bayar: Belum bayar". Untuk kamar terbooking: "DP menunggu verifikasi" atau "DP diverifikasi".
+4. Status bayar bulan berjalan, misalnya "Bayar: Lunas" atau "Bayar: Belum bayar". Untuk kamar terbooking: "Kamar sudah dipesan, penghuni belum dicatat." (tidak ada DP sejak CR-01).
 5. Jika ada komplain aktif: tepi 2 px `danger` dan teks "Komplain aktif". Warna tidak boleh jadi satu-satunya penanda.
 
 Legenda di atas grid: chip Kosong, Terbooking, Terisi, dan contoh tepi "Komplain aktif".
@@ -262,12 +259,12 @@ Daftar pekerjaan yang menunggu, diurutkan dari yang paling lama menunggu. Panel 
 
 - **Kepala:** judul "Perlu tindakan", jumlah total dalam lencana gelap, dan keterangan urutan.
 - **Setiap baris:**
-  - kolom angka selebar 36 px, diwarnai sesuai jenis (warn untuk booking, danger untuk komplain dan tagihan),
+  - kolom angka selebar 36 px, diwarnai sesuai jenis (warn untuk bukti bayar yang menunggu, danger untuk komplain dan tagihan),
   - judul dan meta,
   - pelat nomor kamar terkait,
   - tombol di kolom kanan selebar 150 px.
-- **Hanya satu tombol utama** di panel ini: "Verifikasi DP". Tombol lain sekunder.
-- **Penjaga Kos** melihat baris booking tanpa tombol verifikasi, karena verifikasi hanya untuk Pemilik.
+- **Semua tombol sekunder.** Rencana awal tombol utama "Verifikasi DP" gugur oleh CR-01 (tidak ada DP).
+- **Penjaga Kos** tidak melihat baris bukti bayar, karena verifikasi hanya untuk Pemilik.
 - **Keadaan kosong:** "Semua beres. Tidak ada yang menunggu tindakan."
 
 ### 6.7 Filter segmen
@@ -297,7 +294,7 @@ Tidak ada logo gambar. Nama kos ditulis sebagai teks sampai pemilik memberi logo
 
 - Tabel admin: kolom yang menentukan keputusan ditaruh paling kiri (nomor kamar, status), aksi di kolom paling kanan. Tidak ada menu titik tiga berisi aksi yang belum ada.
 - Di bawah `lg`, baris tabel berubah jadi kartu bertumpuk.
-- Dialog: judul berisi aksinya ("Setujui booking kamar A5?"), tombol konfirmasi menyebut aksinya, bisa ditutup dengan Escape, dan fokus kembali ke tombol pembuka setelah ditutup.
+- Dialog: judul berisi aksinya ("Hapus kamar A5?"), tombol konfirmasi menyebut aksinya, bisa ditutup dengan Escape, dan fokus kembali ke tombol pembuka setelah ditutup.
 
 ### 6.11 Placeholder foto
 
@@ -312,8 +309,7 @@ Layar bertanda ✔ sudah digambar di Figma Opsi A. Layar lain dibuat dengan komp
 | Area | Layar | Isi utama | Figma |
 |---|---|---|---|
 | Publik | Daftar kamar | Judul jumlah kamar kosong, filter tipe, kartu kamar kosong, kamar lainnya | ✔ |
-| | Detail kamar + form booking | Foto, pelat besar, harga, fasilitas, info DP, form nama dan nomor HP, unggah bukti DP | ✔ |
-| | Booking terkirim | Konfirmasi dan langkah berikutnya (menunggu pemilik) | |
+| | Detail kamar + tombol WhatsApp | Foto, pelat besar, harga, fasilitas, tombol "Pesan lewat WhatsApp" (CR-01; Figma masih menggambar form booking dan unggah DP) | ✔ |
 | Akun | Masuk | Email dan kata sandi, pesan galat yang jelas | |
 | Penghuni | Beranda | Kartu tagihan, pengumuman terbaru, komplain saya, navigasi bawah | ✔ |
 | | Tagihan + unggah bukti | Tagihan berjalan dan formulir unggah | |
@@ -324,7 +320,6 @@ Layar bertanda ✔ sudah digambar di Figma Opsi A. Layar lain dibuat dengan komp
 | Admin | Dashboard kamar | Panel "Perlu tindakan" dan papan ubin kamar | ✔ |
 | | Kamar: daftar, tambah/ubah, detail | Data kamar, foto, status | |
 | | Penghuni: daftar, tambah, detail | Data penghuni; foto KTP/KTM hanya untuk Pemilik | |
-| | Booking masuk + verifikasi DP | Antrean booking, pratinjau bukti, setujui | |
 | | Pembayaran: antrean verifikasi, riwayat | Pratinjau bukti, verifikasi | |
 | | Komplain + ubah status | Daftar per kamar dan umum, ubah status | |
 | | Pengumuman | Tulis dan daftar pengumuman | |
@@ -348,7 +343,7 @@ Setiap layar yang menampilkan data wajib punya keadaan kosong, memuat, dan galat
 | Galat | Apa yang gagal dan apa yang bisa dilakukan | "Daftar kamar gagal dimuat. Periksa koneksi lalu coba lagi." [Coba lagi] |
 | Galat unggah | Sebut batasnya | "File lebih dari 5 MB. Pilih file yang lebih kecil." |
 | Tidak berhak | Jelaskan tanpa membuka data | "Halaman ini hanya untuk Pemilik." |
-| Berhasil | Pesan singkat di tempat aksi, ditutup otomatis | "Booking kamar A5 disetujui. Status kamar sekarang Terbooking." |
+| Berhasil | Pesan singkat di tempat aksi, ditutup otomatis | "Status kamar A5 sekarang Terbooking." |
 
 Keadaan ini belum digambar di Figma. Gambar bersama layar lengkap, minimal untuk daftar kamar, dashboard kamar, tagihan, dan formulir unggah.
 
@@ -388,7 +383,7 @@ Sesuai MOTION 2:
 - Tanggal ditulis "9 Des 2026" di daftar dan "9 Desember 2026" di detail.
 - Status ditulis persis seperti tabel §6.3.
 - Tidak memakai em dash, emoji, atau kata klise seperti "solusi terbaik", "mudah dan cepat", atau "revolusioner".
-- Tombol menyebut aksi spesifik: "Kirim booking", "Unggah bukti bayar", "Verifikasi DP".
+- Tombol menyebut aksi spesifik: "Pesan lewat WhatsApp", "Unggah bukti bayar", "Terima pembayaran".
 
 ---
 
@@ -415,7 +410,7 @@ Daftar perubahan yang dibutuhkan agar aplikasi mengikuti dokumen ini.
 - [x] `src/components/ui/Button.tsx`: radius 10, tombol sekunder memakai tepi `garis-input`.
 - [x] `src/components/ui/Input.tsx` (juga Select, Textarea): tinggi 48, radius 10, tepi `garis-input`, placeholder `redup`, cincin fokus solid `brand`.
 - [x] Komponen: `PelatKamar`, `Chip` (status; pemetaan §6.3 di tiap modul), kotak unggah (di `FormUnggahBukti` dan `FormKomplain`), `KeadaanGalat`, `KeadaanMemuat`, `FilterSegmen` (berbasis tautan, dipakai di `/admin/komplain`).
-- [x] `UbinKamar` dan legenda (di `features/dashboard/components/PapanKamar.tsx`) dan `PanelPerluTindakan` di `/admin/dashboard`. Di panel, bukti bayar memakai angka `warn` seperti booking (menunggu keputusan pemilik). Detail kamar dibuka di dialog; foto identitas di dialog itu tampil statis, bukan galeri, karena dialog di dalam dialog ikut menutup induknya.
+- [x] `UbinKamar` dan legenda (di `features/dashboard/components/PapanKamar.tsx`) dan `PanelPerluTindakan` di `/admin/dashboard`. Di panel, bukti bayar memakai angka `warn` (menunggu keputusan pemilik). Detail kamar dibuka di dialog; foto identitas di dialog itu tampil statis, bukan galeri, karena dialog di dalam dialog ikut menutup induknya.
 - [ ] Komponen yang belum: `KartuKamar`, `KeadaanKosong` (dibuat bersama halaman kamar publik).
 - [x] Navigasi penghuni empat tab (Beranda, Tagihan, Komplain, Profil) sesuai §6.8.
 - [x] `AdminShell` dan `MobileNav`: menu aktif `segmen` + `brand` 700; nama "Zanjabila Kos" memakai Fraunces. Shell penghuni dengan navigasi bawah.
@@ -432,7 +427,7 @@ Daftar perubahan yang dibutuhkan agar aplikasi mengikuti dokumen ini.
 | D3 | Keadaan kosong, memuat, galat, dan fokus belum digambar di Figma | UI/UX (Fitra) |
 | D4 | Layar selain empat layar kunci belum digambar | UI/UX (Fitra) |
 | D5 | Persetujuan desain oleh pengelola (WBS 1.2.5) | PM, UI/UX |
-| D6 | Teks yang bergantung pada keputusan bisnis: nominal DP, booking ditolak, jatuh tempo (PRD Q4 sampai Q6) | BA, Pemilik kos |
+| D6 | Teks yang bergantung pada keputusan bisnis: jatuh tempo (PRD Q6). Nominal DP dan booking ditolak tidak berlaku sejak CR-01 | BA, Pemilik kos |
 
 ---
 

@@ -25,13 +25,13 @@ kosman-app/
 └── src/
     ├── app/                      ROUTING SAJA
     │   ├── (public)/             Tanpa login: calon penghuni
-    │   │   └── kamar/[slug]/booking
+    │   │   └── kamar/[slug]/booking  Kosong; tidak dipakai sejak CR-01 (booking lewat WhatsApp)
     │   ├── (auth)/login
     │   ├── (admin)/admin/        Pemilik + Penjaga Kos
     │   │   ├── dashboard         Dashboard kamar (3.10)
     │   │   ├── kamar             Data kamar (3.2)
     │   │   ├── penghuni          Data penghuni (3.4)
-    │   │   ├── booking           Persetujuan booking (3.3)
+    │   │   ├── booking           Kosong; tidak dipakai sejak CR-01
     │   │   ├── pembayaran        Verifikasi pembayaran (3.5)
     │   │   ├── komplain          Penanganan komplain (3.6)
     │   │   ├── pengumuman        Broadcast (3.7)
@@ -81,7 +81,7 @@ kosman-app/
 |---|---|---|
 | `auth` | 3.1 Akun dan hak akses | 1.3.2 |
 | `kamar` | 3.2 Pengelolaan kamar | 1.3.3 |
-| `booking` | 3.3 Booking dan persetujuan | 1.4.1 |
+| `booking` | 3.3 Booking dan persetujuan. Kosong sejak CR-01: tombol WhatsApp ada di `kamar`, pendaftaran di `penghuni` | 1.4.1 |
 | `penghuni` | 3.4 Data penghuni | 1.3.4 |
 | `pembayaran` | 3.5 Pembayaran dan riwayat transaksi | 1.4.2 |
 | `notifikasi` | 3.5 Pengingat tagihan H-3 | 1.4.3 |
@@ -94,7 +94,7 @@ kosman-app/
 ## Aturan
 
 1. **Arah import satu arah:** `app` → `features` → `server` / `components` / `lib` / `config`. `server/` dan `lib/` tidak boleh import dari `features/`.
-2. **Antar-modul lewat `server/` modul tujuan.** Contoh: `booking` yang perlu mengubah status kamar memanggil fungsi dari `features/kamar/server/`, bukan menulis query kamar sendiri.
+2. **Antar-modul lewat `server/` modul tujuan.** Contoh: `laporan` yang perlu data tunggakan memanggil `ambilTunggakan` dari `features/pembayaran/server/`, bukan menulis query tagihan sendiri.
 3. **Cek hak akses di server.** Setiap Server Action dan route handler wajib memanggil `requirePermission(...)` dari `src/server/auth/session.ts`. Menyembunyikan tombol di UI (`roleHasPermission`) tidak cukup. Izin baru ditambahkan di `src/config/permissions.ts`.
 4. **Prisma hanya diimpor di `server/` dan `features/*/server/`.** Jangan impor `@/server/db/prisma` dari komponen client.
 5. **File privat (KTP/KTM, bukti bayar)** tidak disimpan di `public/`. Disajikan lewat `api/files/` yang mengecek role.
@@ -108,7 +108,7 @@ Nama dalam kurung seperti `(admin)` tidak muncul di URL. Fungsinya supaya tiap k
 
 | Group | URL | Siapa |
 |---|---|---|
-| `(public)` | `/kamar`, `/kamar/a3/booking` | Semua orang |
+| `(public)` | `/kamar`, `/kamar/a3` | Semua orang |
 | `(auth)` | `/login` | Belum login |
 | `(admin)` | `/admin/...` | Pemilik, Penjaga Kos (halaman `keuangan` dan `laporan` hanya Pemilik) |
 | `(penghuni)` | `/penghuni/...` | Penghuni |

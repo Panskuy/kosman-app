@@ -3,6 +3,7 @@
 Sistem manajemen kos Zanjabila Kos. Next.js 15 (App Router), React 19, TypeScript, Tailwind 4, PostgreSQL, Prisma 6, Better Auth.
 
 Baca sebelum menulis kode:
+
 - [docs/ATURAN-KODE.md](docs/ATURAN-KODE.md) — aturan wajib (keamanan, data pribadi, Prisma, pola Server Action, commit)
 - [docs/STRUKTUR-FOLDER.md](docs/STRUKTUR-FOLDER.md) — letak file dan arah import
 - [TASKS.md](TASKS.md) — daftar task dan acceptance criteria dari Project Charter

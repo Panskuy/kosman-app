@@ -39,8 +39,8 @@ Pengunjung tanpa akun bisa melihat katalog kamar di `/kamar`. Matriks izin lengk
 | Pemasukan dan pengeluaran | `/admin/keuangan` | Dibuat |
 | Laporan bulanan (PDF dan Excel) | `/admin/laporan` | Dibuat |
 | Dashboard kamar | `/admin/dashboard` | Dibuat |
-| Booking dan persetujuan | | Belum, menunggu keputusan aturan bisnis |
-| Notifikasi dan pengingat tagihan | | Belum, menunggu pilihan kanal |
+| Booking lewat WhatsApp (CR-01, menunggu persetujuan sponsor) | tombol di `/kamar/[slug]`, status Terbooking di `/admin/kamar` | Dibuat |
+| Pengingat tagihan H-3 (in-app) | beranda `/penghuni`, cron `/api/cron/pengingat-tagihan` | Dibuat |
 
 "Dibuat" berarti kode sudah ada; verifikasi terhadap acceptance criteria dicatat per task di [TASKS.md](TASKS.md).
 
@@ -94,6 +94,7 @@ Penjelasan tiap nilai ada di [.env.example](.env.example). File `.env` berisi ra
 | `BETTER_AUTH_URL` | Alamat aplikasi, mis. `http://localhost:3000` |
 | `UPLOAD_DIR` | Folder file unggahan. Di produksi pakai path absolut di luar folder aplikasi |
 | `WA_PENGELOLA` | Nomor WhatsApp pengelola untuk tombol "Pesan lewat WhatsApp" di halaman kamar. Opsional; kosong berarti tombol tidak tampil |
+| `CRON_SECRET` | Kunci endpoint penjadwal `/api/cron/pengingat-tagihan`, minimal 32 karakter (`openssl rand -base64 32`). Opsional di lokal; wajib di produksi agar pengingat tagihan H-3 berjalan |
 | `SEED_PEMILIK_NAME`, `SEED_PEMILIK_EMAIL`, `SEED_PEMILIK_PASSWORD` | Akun Pemilik pertama yang dibuat `npm run db:seed` |
 
 ### Data uji
@@ -163,6 +164,13 @@ docker run -d --name kosman --restart unless-stopped --env-file .env \
 - Yang wajib di-backup: database PostgreSQL dan volume `kosman-storage` (foto kamar, KTP, bukti transfer, foto komplain).
 - `GET /api/health` mengembalikan 200 jika aplikasi dan database siap, 503 jika database tidak terhubung. Dipakai `HEALTHCHECK` Docker dan bisa dipakai uptime monitor.
 - Log aplikasi berupa JSON satu baris: `docker logs kosman`.
+- **Pengingat tagihan H-3** dijalankan crontab server sekali sehari. Isi `CRON_SECRET` di `.env`, lalu tambahkan lewat `crontab -e` (01.00 UTC = 08.00 WIB):
+
+  ```
+  0 1 * * * . /opt/kosman/.env; curl -fsS -m 60 -X POST -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/pengingat-tagihan >> /var/log/kosman-cron.log 2>&1
+  ```
+
+  Path `/opt/kosman/.env` disesuaikan dengan lokasi file env di server. Aman dijalankan lebih dari sekali sehari: tagihan yang sudah diingatkan tidak diingatkan lagi. Jika server sempat mati di hari H-3, pengingat tetap dikirim di hari berikutnya sampai hari jatuh tempo.
 - Pengamanan VPS ada di ATURAN-KODE §9.
 
 ## CI

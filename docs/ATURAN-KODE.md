@@ -78,7 +78,7 @@ Berlaku juga untuk komplain umum: hanya Pemilik, Penjaga, dan pelapor (`pelaporI
 | Cek tipe | Dari isi file (magic bytes), bukan dari ekstensi atau `file.type` kiriman browser |
 | Nama file | Dibuat server (`cuid()` + ekstensi). Nama asli dari user tidak dipakai di path |
 | Dilarang | SVG, HTML, dan file eksekusi apa pun |
-| Lokasi | KTP/KTM, bukti DP, bukti bayar → storage **privat**. Foto kamar → boleh publik |
+| Lokasi | KTP/KTM, bukti bayar, foto komplain → storage **privat**. Foto kamar → boleh publik |
 | Akses file privat | Hanya lewat `app/api/files/[...path]` yang cek izin. Jangan pernah taruh di `public/` |
 
 ### 2.5 Secret dan env — WAJIB
@@ -143,7 +143,7 @@ Data sensitif di KOSMAN: foto KTP/KTM, nomor HP, kontak darurat, bukti transfer,
 
 - **Uang:** `Int` dalam rupiah. Dilarang `Float` untuk uang.
 - **Tanggal:** disimpan UTC. Tampilkan dengan zona `Asia/Jakarta`. Field yang hanya tanggal (jatuh tempo, tanggal masuk) memakai `@db.Date`.
-- **Perubahan banyak tabel wajib dalam transaksi.** Contoh: setujui booking = update booking + update status kamar + catat transaksi DP.
+- **Perubahan banyak tabel wajib dalam transaksi.** Contoh: daftarkan penghuni = buat data penghuni + ubah status kamar jadi `TERISI`; terima pembayaran = tagihan jadi `LUNAS` + catat pemasukan sewa.
   ```ts
   await transaksi(async (tx) => { ... }); // src/server/db/transaksi.ts
   ```
@@ -182,7 +182,7 @@ Data sensitif di KOSMAN: foto KTP/KTM, nomor HP, kontak darurat, bukti transfer,
 | Hal | Aturan | Contoh |
 |---|---|---|
 | Istilah domain | Bahasa Indonesia sesuai charter | `kamar`, `penghuni`, `tagihan`, `komplain` |
-| Variabel / fungsi | camelCase, kata kerja untuk fungsi | `buatKamar`, `setujuiBooking`, `totalPemasukan` |
+| Variabel / fungsi | camelCase, kata kerja untuk fungsi | `buatKamar`, `terbitkanTagihanPeriode`, `totalPemasukan` |
 | Komponen React | PascalCase, file sama dengan nama | `KamarCard.tsx` |
 | File non-komponen | kebab-case | `kamar-queries.ts`, `kamar-actions.ts` |
 | Konstanta | UPPER_SNAKE_CASE | `MAKS_UKURAN_FILE` |
@@ -272,8 +272,8 @@ export async function buatKamar(input: unknown): Promise<ActionResult<{ id: stri
 - Desain mengikuti mockup yang disetujui di WBS 1.2.4. Perubahan tampilan besar dibahas dengan UI/UX dulu.
 - Tampilan wajib nyaman di HP, karena penghuni dan calon penghuni kebanyakan membuka dari HP.
 - Setiap daftar punya 3 keadaan: **memuat**, **kosong**, dan **error**.
-- Tombol submit dinonaktifkan saat proses berjalan, untuk mencegah data dobel (booking/pembayaran terkirim dua kali).
-- Aksi yang tidak bisa dibatalkan (hapus kamar, tolak booking) wajib konfirmasi.
+- Tombol submit dinonaktifkan saat proses berjalan, untuk mencegah data dobel (penghuni/pembayaran terkirim dua kali).
+- Aksi yang tidak bisa dibatalkan (hapus kamar, tolak bukti bayar) wajib konfirmasi.
 - Format seragam lewat helper di `src/lib/`: rupiah `Rp1.500.000`, tanggal `9 Des 2026`.
 - Aksesibilitas dasar: setiap input punya `<label>`, gambar punya `alt`, kontras teks cukup, bisa dipakai dengan keyboard.
 - Teks UI dalam bahasa Indonesia yang konsisten dengan istilah charter.
@@ -350,10 +350,10 @@ Tidak perlu footer referensi WBS.
 **Contoh:**
 
 ```
-feat(booking): ubah status kamar jadi terbooking saat booking disetujui
+feat(kamar): cegah dua admin mengubah status kamar bersamaan
 
-Update status memakai syarat status KOSONG di dalam transaksi
-supaya dua booking tidak bisa disetujui untuk kamar yang sama.
+Update status memakai syarat status lama di dalam transaksi
+supaya perubahan yang datang belakangan tidak menimpa yang pertama.
 ```
 
 ```
@@ -378,7 +378,7 @@ Breaking change (mengubah perilaku yang sudah dipakai modul lain): tambahkan `!`
 |---|---|
 | `main` | Versi stabil / produksi. Tidak boleh push langsung |
 | `dev` | Gabungan fitur yang siap diuji |
-| `feat/<modul>-<ringkas>` | Fitur baru, contoh `feat/booking-persetujuan` |
+| `feat/<modul>-<ringkas>` | Fitur baru, contoh `feat/pembayaran-verifikasi` |
 | `fix/<modul>-<ringkas>` | Perbaikan bug, contoh `fix/pembayaran-status-lunas` |
 
 - Merge ke `dev` lewat Pull Request, minimal direview 1 anggota lain.

@@ -16,7 +16,7 @@ const WARNA_ANGKA: Record<JenisTindakan, string> = {
 
 /**
  * Titik fokus dashboard: pekerjaan yang menunggu, satu baris per jenis, paling lama menunggu di atas.
- * Semua tombol sekunder; satu-satunya tombol utama nanti "Verifikasi DP" (modul booking 1.4.1).
+ * Semua tombol sekunder. Tidak ada antrean DP: booking lewat WhatsApp (CR-01).
  */
 export function PanelPerluTindakan({ baris }: { baris: BarisTindakan[] }) {
   const total = baris.reduce((n, b) => n + b.jumlah, 0);
