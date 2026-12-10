@@ -2,12 +2,13 @@
 
 import { useActionState, useState } from "react";
 
+import { InfoLoginSalin } from "@/components/shared/InfoLoginSalin";
+import { PasswordBaruField } from "@/components/shared/PasswordBaruField";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 
+import { PASSWORD_MIN } from "../schemas/pengguna-schema";
 import { resetPassword, ubahStatusAkun } from "../server/pengguna-actions";
-import { InfoLoginSalin } from "./InfoLoginSalin";
-import { PasswordBaruField } from "./PasswordBaruField";
 
 type Props = {
   user: { id: string; name: string; email: string; banned: boolean | null };
@@ -44,6 +45,7 @@ function DialogResetPassword({ user, onClose }: Props & { onClose: () => void })
       )}
       <input type="hidden" name="userId" value={user.id} />
       <PasswordBaruField
+        panjangMin={PASSWORD_MIN}
         id={`password-${user.id}`}
         label="Password baru"
         value={password}

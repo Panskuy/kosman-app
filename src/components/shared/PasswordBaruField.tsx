@@ -8,8 +8,6 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { buatPasswordAcak } from "@/lib/password-acak";
 
-import { PASSWORD_MIN } from "../schemas/pengguna-schema";
-
 type Props = {
   id: string;
   value: string;
@@ -17,10 +15,12 @@ type Props = {
   error?: string;
   disabled?: boolean;
   label?: string;
+  /** Panjang minimal password, dari skema pemanggil (PASSWORD_MIN). */
+  panjangMin: number;
 };
 
 /** Input password baru + tombol tampilkan + tombol buat password acak. */
-export function PasswordBaruField({ id, value, onChange, error, disabled, label = "Password" }: Props) {
+export function PasswordBaruField({ id, value, onChange, error, disabled, label = "Password", panjangMin }: Props) {
   const [lihat, setLihat] = useState(false);
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -65,7 +65,7 @@ export function PasswordBaruField({ id, value, onChange, error, disabled, label 
         </Button>
       </div>
       <p id={hintId} className="text-xs text-redup">
-        Minimal {PASSWORD_MIN} karakter.
+        Minimal {panjangMin} karakter.
       </p>
       <FieldError id={errorId} message={error} />
     </div>

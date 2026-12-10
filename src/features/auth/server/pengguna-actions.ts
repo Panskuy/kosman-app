@@ -2,7 +2,6 @@
 
 import "server-only";
 
-import { isAPIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -19,14 +18,10 @@ import {
   resetPasswordSchema,
   userIdSchema,
 } from "../schemas/pengguna-schema";
+import { buatAkunLogin, kodeErrorAuth } from "./akun";
 
 const PATH_DAFTAR = "/admin/pengguna";
 
-function kodeError(error: unknown): string | undefined {
-  if (!isAPIError(error)) return undefined;
-  const body = error.body as { code?: string } | undefined;
-  return body?.code;
-}
 
 /**
  * Akun yang boleh diubah lewat halaman ini: hanya Penjaga & Penghuni, dan bukan diri sendiri.
@@ -61,23 +56,21 @@ export async function buatAkun(
   }
 
   const { name, email, role, password } = parsed.data;
+  // Akun penghuni hanya dibuat bersama data hunian lengkap (menu Penghuni > Daftarkan penghuni),
+  // agar tidak ada akun penghuni yang bisa login tanpa kamar, KTP, dan kontak darurat.
+  if (role === "penghuni") {
+    return { ok: false, error: "Akun penghuni dibuat dari menu Penghuni, bersama data huniannya." };
+  }
 
-  let id: string;
-  try {
-    // headers ikut dikirim agar plugin admin juga memeriksa izin sesi pemanggil.
-    const hasil = await auth.api.createUser({ body: { name, email, password, role }, headers: await headers() });
-    id = hasil.user.id;
-  } catch (error) {
-    const kode = kodeError(error);
-    if (kode === "USER_ALREADY_EXISTS" || kode === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
-      return { ok: false, error: "Email sudah dipakai akun lain.", fieldErrors: { email: ["Email sudah dipakai akun lain"] } };
-    }
-    log.error("buatAkun gagal", error, { kode });
-    return { ok: false, error: "Gagal membuat akun. Coba lagi." };
+  const hasil = await buatAkunLogin({ name, email, password, role });
+  if (!hasil.ok) {
+    return hasil.emailDipakai
+      ? { ok: false, error: "Email sudah dipakai akun lain.", fieldErrors: { email: ["Email sudah dipakai akun lain"] } }
+      : { ok: false, error: "Gagal membuat akun. Coba lagi." };
   }
 
   revalidatePath(PATH_DAFTAR);
-  return { ok: true, data: { id, email } };
+  return { ok: true, data: { id: hasil.id, email } };
 }
 
 export async function resetPassword(
@@ -103,7 +96,7 @@ export async function resetPassword(
     // setUserPassword tidak mengeluarkan sesi lama; keluarkan manual agar password lama tidak bisa dipakai lagi.
     await auth.api.revokeUserSessions({ body: { userId: target.id }, headers: h });
   } catch (error) {
-    log.error("resetPassword gagal", error, { kode: kodeError(error), targetId: target.id });
+    log.error("resetPassword gagal", error, { kode: kodeErrorAuth(error), targetId: target.id });
     return { ok: false, error: "Gagal mengganti password. Coba lagi." };
   }
 
@@ -132,7 +125,7 @@ export async function ubahStatusAkun(
       await auth.api.unbanUser({ body: { userId: target.id }, headers: h });
     }
   } catch (error) {
-    log.error("ubahStatusAkun gagal", error, { kode: kodeError(error), targetId: target.id });
+    log.error("ubahStatusAkun gagal", error, { kode: kodeErrorAuth(error), targetId: target.id });
     return { ok: false, error: "Gagal mengubah status akun. Coba lagi." };
   }
 

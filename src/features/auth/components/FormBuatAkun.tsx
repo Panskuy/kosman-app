@@ -3,24 +3,17 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
+import { InfoLoginSalin } from "@/components/shared/InfoLoginSalin";
+import { PasswordBaruField } from "@/components/shared/PasswordBaruField";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/FieldError";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { ROLE_LABEL } from "@/config/permissions";
-import { cn } from "@/lib/cn";
 
-import { ROLE_DAPAT_DIBUAT, type RoleDapatDibuat } from "../schemas/pengguna-schema";
+import { PASSWORD_MIN } from "../schemas/pengguna-schema";
 import { buatAkun } from "../server/pengguna-actions";
-import { InfoLoginSalin } from "./InfoLoginSalin";
-import { PasswordBaruField } from "./PasswordBaruField";
 
-const KETERANGAN_ROLE: Record<RoleDapatDibuat, string> = {
-  penjaga: "Kelola komplain, ubah status kamar, lihat dashboard (tanpa foto KTP).",
-  penghuni: "Unggah bukti pembayaran, buat komplain, baca pengumuman.",
-};
-
-const AWAL = { name: "", email: "", role: "" as RoleDapatDibuat | "", password: "" };
+const AWAL = { name: "", email: "", password: "" };
 
 export function FormBuatAkun() {
   const [state, formAction, pending] = useActionState(buatAkun, null);
@@ -35,7 +28,7 @@ export function FormBuatAkun() {
     return (
       <div className="flex flex-col gap-5">
         <p role="status" className="text-sm">
-          Akun <strong>{nilai.name}</strong> ({nilai.role && ROLE_LABEL[nilai.role]}) berhasil dibuat.
+          Akun Penjaga <strong>{nilai.name}</strong> berhasil dibuat.
         </p>
         <InfoLoginSalin email={state.data.email} password={nilai.password} />
         <div className="flex flex-wrap gap-3">
@@ -48,15 +41,9 @@ export function FormBuatAkun() {
           >
             Buat akun lain
           </Button>
-          {nilai.role === "penghuni" ? (
-            <Link href={`/admin/penghuni/baru?akun=${state.data.id}`} className={buttonStyles()}>
-              Lengkapi data penghuni
-            </Link>
-          ) : (
-            <Link href="/admin/pengguna" className={buttonStyles()}>
-              Kembali ke daftar akun
-            </Link>
-          )}
+          <Link href="/admin/pengguna" className={buttonStyles()}>
+            Kembali ke daftar akun
+          </Link>
         </div>
       </div>
     );
@@ -77,35 +64,8 @@ export function FormBuatAkun() {
         </p>
       )}
 
-      <fieldset className="flex flex-col gap-2" disabled={pending}>
-        <legend className="text-sm font-semibold text-tinta">Jenis akun</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {ROLE_DAPAT_DIBUAT.map((role) => (
-            <label
-              key={role}
-              className={cn(
-                "flex cursor-pointer flex-col gap-1 rounded-[10px] border p-3 text-sm",
-                "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
-                nilai.role === role ? "border-brand bg-brand-soft" : "border-garis-input bg-permukaan hover:bg-latar",
-              )}
-            >
-              <span className="flex items-center gap-2 font-semibold">
-                <input
-                  type="radio"
-                  name="role"
-                  value={role}
-                  checked={nilai.role === role}
-                  onChange={() => ubah("role")(role)}
-                  className="accent-brand"
-                />
-                {ROLE_LABEL[role]}
-              </span>
-              <span className="text-redup">{KETERANGAN_ROLE[role]}</span>
-            </label>
-          ))}
-        </div>
-        <FieldError id="role-error" message={err?.role?.[0]} />
-      </fieldset>
+      {/* Akun penghuni dibuat di menu Penghuni bersama data huniannya; di sini hanya Penjaga. */}
+      <input type="hidden" name="role" value="penjaga" />
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="name">Nama lengkap</Label>
@@ -145,6 +105,7 @@ export function FormBuatAkun() {
       </div>
 
       <PasswordBaruField
+        panjangMin={PASSWORD_MIN}
         id="password"
         label="Password awal"
         value={nilai.password}

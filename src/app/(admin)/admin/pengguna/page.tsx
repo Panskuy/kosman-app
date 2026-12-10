@@ -23,11 +23,12 @@ export default async function PenggunaPage({ searchParams }: Props) {
         <div>
           <h1 className="text-[30px] leading-9">Akun Pengguna</h1>
           <p className="mt-1 text-sm text-redup">
-            Buat akun Penjaga Kos dan Penghuni, ganti password yang lupa, atau nonaktifkan akun.
+            Buat akun Penjaga Kos, ganti password yang lupa, atau nonaktifkan akun. Akun penghuni dibuat dari menu
+            Penghuni bersama data huniannya.
           </p>
         </div>
         <Link href="/admin/pengguna/baru" className={buttonStyles()}>
-          Buat akun
+          Buat akun penjaga
         </Link>
       </div>
 
