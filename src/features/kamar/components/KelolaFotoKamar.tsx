@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { FieldError } from "@/components/ui/FieldError";
+import { perkecilFoto } from "@/lib/perkecil-foto";
 
 import { FOTO_KAMAR_MAKS } from "../schemas/kamar-schema";
 import { hapusFotoKamar, tambahFotoKamar } from "../server/kamar-actions";
@@ -20,24 +21,36 @@ function FormTambahFoto({ kamarId }: { kamarId: string }) {
   // Cek ukuran di browser hanya untuk umpan balik cepat; server tetap memeriksa ulang.
   const [errorLokal, setErrorLokal] = useState<string>();
   const [namaFile, setNamaFile] = useState<string>();
+  const [menyiapkan, setMenyiapkan] = useState(false);
+  const sibuk = pending || menyiapkan;
 
   const error = errorLokal ?? (state && !state.ok ? state.error : undefined);
 
   return (
     <form
-      action={formAction}
-      onSubmit={(e) => {
-        const file = (e.currentTarget.elements.namedItem("foto") as HTMLInputElement).files?.[0];
-        if (!file) {
-          e.preventDefault();
+      // Dikirim manual karena foto diperkecil dulu sebelum diunggah.
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (sibuk) return;
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        const asli = fd.get("foto");
+        if (!(asli instanceof File) || asli.size === 0) {
           setErrorLokal("Pilih foto terlebih dahulu.");
-        } else if (file.size > UKURAN_MAKS) {
-          e.preventDefault();
-          setErrorLokal("Ukuran foto maksimal 5 MB.");
-        } else {
-          // Form dikosongkan React setelah aksi selesai; nama file ikut dikosongkan.
-          setNamaFile(undefined);
+          return;
         }
+
+        setMenyiapkan(true);
+        const file = await perkecilFoto(asli);
+        setMenyiapkan(false);
+        if (file.size > UKURAN_MAKS) {
+          setErrorLokal("Ukuran foto maksimal 5 MB.");
+          return;
+        }
+        fd.set("foto", file);
+        startTransition(() => formAction(fd));
+        form.reset();
+        setNamaFile(undefined);
       }}
       className="flex flex-col gap-2"
     >
@@ -61,14 +74,14 @@ function FormTambahFoto({ kamarId }: { kamarId: string }) {
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "foto-error" : "foto-info"}
-          disabled={pending}
+          disabled={sibuk}
           className="sr-only"
         />
       </label>
       {error && <FieldError id="foto-error" message={error} />}
       <div>
-        <Button type="submit" variant="secondary" disabled={pending}>
-          {pending ? "Mengunggah..." : "Unggah foto"}
+        <Button type="submit" variant="secondary" disabled={sibuk}>
+          {menyiapkan ? "Menyiapkan foto..." : pending ? "Mengunggah..." : "Unggah foto"}
         </Button>
       </div>
       {state?.ok && (

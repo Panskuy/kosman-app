@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useId, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { perkecilFoto } from "@/lib/perkecil-foto";
 
 import { unggahBuktiBayar } from "../server/pembayaran-actions";
 
@@ -13,6 +14,8 @@ export function FormUnggahBukti({ tagihanId }: { tagihanId: string }) {
   const [state, formAction, pending] = useActionState(unggahBuktiBayar, null);
   const [namaFile, setNamaFile] = useState<string>();
   const [errorLokal, setErrorLokal] = useState<string>();
+  const [menyiapkan, setMenyiapkan] = useState(false);
+  const sibuk = pending || menyiapkan;
   const id = useId();
 
   const errorServer = state && !state.ok ? (state.fieldErrors?.bukti?.[0] ?? state.error) : undefined;
@@ -30,18 +33,24 @@ export function FormUnggahBukti({ tagihanId }: { tagihanId: string }) {
     <form
       noValidate
       // Dikirim manual agar file yang dipilih tidak di-reset saat server mengembalikan error.
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
+        if (sibuk) return;
         const fd = new FormData(e.currentTarget);
-        const file = fd.get("bukti");
-        if (!(file instanceof File) || file.size === 0) {
+        const asli = fd.get("bukti");
+        if (!(asli instanceof File) || asli.size === 0) {
           setErrorLokal("Pilih foto atau PDF bukti transfer dulu.");
           return;
         }
+
+        setMenyiapkan(true);
+        const file = await perkecilFoto(asli);
+        setMenyiapkan(false);
         if (file.size > UKURAN_MAKS) {
           setErrorLokal("File lebih dari 5 MB. Pilih file yang lebih kecil.");
           return;
         }
+        fd.set("bukti", file);
         startTransition(() => formAction(fd));
       }}
       className="flex flex-col gap-3"
@@ -61,7 +70,7 @@ export function FormUnggahBukti({ tagihanId }: { tagihanId: string }) {
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
           className="sr-only"
-          disabled={pending}
+          disabled={sibuk}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(e) => {
@@ -75,8 +84,8 @@ export function FormUnggahBukti({ tagihanId }: { tagihanId: string }) {
           {error}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-        {pending ? "Mengirim..." : "Kirim bukti bayar"}
+      <Button type="submit" disabled={sibuk} className="w-full sm:w-auto">
+        {menyiapkan ? "Menyiapkan foto..." : pending ? "Mengirim..." : "Kirim bukti bayar"}
       </Button>
     </form>
   );

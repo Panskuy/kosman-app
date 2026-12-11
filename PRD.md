@@ -691,12 +691,12 @@ Daftar ini **bukan keputusan**. Setiap butir dibawa ke BA/PM untuk dikonfirmasi 
 | Q6 | Tanggal jatuh tempo: tanggal tetap tiap bulan atau mengikuti tanggal masuk penghuni? | 3.5 | Asumsi: ikut tanggal masuk; tanggal 29-31 dibulatkan ke 28 |
 | Q7 | Daftar kategori pemasukan dan pengeluaran serta format laporan keuangan | 3.8, 3.9 | Menurut asumsi charter ditetapkan bersama pemilik |
 | Q8 | Notifikasi booking ke pemilik cukup di dalam aplikasi, atau juga lewat email? | 3.3 | **Tidak berlaku lagi (CR-01):** pesan booking langsung masuk ke WhatsApp pengelola |
-| Q9 | Apakah penghuni dapat melihat status pembayaran dan riwayat transaksinya sendiri? | 3.5 | Belum ada |
-| Q10 | Siapa yang boleh membuat komplain umum: hanya penghuni, atau juga pemilik dan penjaga kos? | 3.6 | Belum ada |
-| Q11 | Bagaimana jika bukti pembayaran bulanan tidak valid? Apakah bisa ditolak dan diunggah ulang? | 3.5 | Belum ada |
-| Q12 | Apakah pembayaran sewa yang sudah diverifikasi otomatis tercatat sebagai pemasukan, atau dicatat manual? | 3.5, 3.8, 3.9 | Belum ada |
-| Q13 | Apakah komplain umum juga memakai status diterima/diproses/selesai dan boleh disertai foto? | 3.6 | Belum ada |
-| Q14 | Pengumuman disampaikan di dalam aplikasi saja, atau juga lewat kanal lain yang tidak berbayar? | 3.7 | Belum ada |
+| Q9 | Apakah penghuni dapat melihat status pembayaran dan riwayat transaksinya sendiri? | 3.5 | Asumsi: penghuni melihat status dan riwayat miliknya sendiri (menunggu konfirmasi pemilik) |
+| Q10 | Siapa yang boleh membuat komplain umum: hanya penghuni, atau juga pemilik dan penjaga kos? | 3.6 | Asumsi: hanya penghuni yang membuat komplain umum (menunggu konfirmasi pemilik) |
+| Q11 | Bagaimana jika bukti pembayaran bulanan tidak valid? Apakah bisa ditolak dan diunggah ulang? | 3.5 | Asumsi: Pemilik dapat menolak bukti dengan alasan, lalu penghuni mengunggah ulang (menunggu konfirmasi pemilik) |
+| Q12 | Apakah pembayaran sewa yang sudah diverifikasi otomatis tercatat sebagai pemasukan, atau dicatat manual? | 3.5, 3.8, 3.9 | Asumsi: pembayaran yang diterima Pemilik otomatis tercatat sebagai pemasukan sewa (menunggu konfirmasi pemilik) |
+| Q13 | Apakah komplain umum juga memakai status diterima/diproses/selesai dan boleh disertai foto? | 3.6 | Asumsi: komplain umum memakai status yang sama dan boleh disertai foto (menunggu konfirmasi pemilik) |
+| Q14 | Pengumuman disampaikan di dalam aplikasi saja, atau juga lewat kanal lain yang tidak berbayar? | 3.7 | Asumsi: pengumuman disampaikan di dalam aplikasi saja (menunggu konfirmasi pemilik) |
 | Q15 | Apakah foto KTM dibatasi sama seperti foto KTP (hanya pemilik)? | 3.4, 3.10 | Asumsi: diperlakukan sama dengan foto KTP |
 | Q16 | Definisi "komplain aktif" untuk penanda warna di dashboard | 3.10 | Asumsi: komplain yang belum berstatus selesai |
 
@@ -831,3 +831,4 @@ Ditemukan saat membaca charter. Tidak mengubah kebutuhan produk, tetapi sebaikny
 |---|---|---|
 | 1.0 | 9 Desember 2026 | Versi awal, disusun dari Project Charter Kelompok 3 (status Draft) |
 | 1.1 | 10 Desember 2026 | Menambah daftar change request (§19.1): CR-01 booking lewat WhatsApp tanpa DP, CR-02 scan KTP/KTM. Modul 3.3, alur 8.1, BR-03, BR-06, data Booking, Q1, Q3, Q4, Q5, Q8, dan glosarium diberi catatan perubahan. Teks asal charter tetap dipertahankan |
+| 1.2 | 11 Desember 2026 | §15: Q9 sampai Q14 diisi asumsi kerja sesuai aplikasi, menunggu konfirmasi pemilik |

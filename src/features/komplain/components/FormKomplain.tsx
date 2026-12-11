@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/cn";
+import { perkecilFoto } from "@/lib/perkecil-foto";
 
 import { FOTO_KOMPLAIN_MAKS } from "../schemas/komplain-schema";
-import { perkecilFoto } from "../perkecil-foto";
 import { buatKomplain } from "../server/komplain-actions";
 
 const UKURAN_MAKS = 5 * 1024 * 1024;

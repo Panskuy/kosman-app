@@ -14,6 +14,7 @@ import { PilihanTombol } from "@/components/ui/PilihanTombol";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
+import { perkecilFoto } from "@/lib/perkecil-foto";
 import type { ActionResult } from "@/types/action-result";
 
 import { PASSWORD_MIN } from "@/features/auth/schemas/pengguna-schema";
@@ -177,6 +178,8 @@ export function FormPenghuni(props: Props) {
   const [kelamin, setKelamin] = useState<JenisKelamin | "">(awal?.jenisKelamin ?? "");
   const [kelaminPasangan, setKelaminPasangan] = useState<JenisKelamin | "">(awal?.pasanganJenisKelamin ?? "");
   const [errorUkuran, setErrorUkuran] = useState<{ fotoIdentitas?: string; fotoPasangan?: string }>({});
+  const [menyiapkan, setMenyiapkan] = useState(false);
+  const sibuk = pending || menyiapkan;
   const [adaPasangan, setAdaPasangan] = useState(Boolean(awal?.pasanganNama));
   // Saat mengubah, KTP pasangan lama tetap dipakai jika tidak diganti.
   const adaKtpPasanganLama = Boolean(awal?.pasanganNama);
@@ -251,9 +254,16 @@ export function FormPenghuni(props: Props) {
       noValidate
       // Dikirim manual (bukan prop action) agar isian, termasuk file yang dipilih,
       // tidak di-reset React saat server mengembalikan error.
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
+        if (sibuk) return;
         const fd = new FormData(e.currentTarget);
+        setMenyiapkan(true);
+        for (const nama of ["fotoIdentitas", "fotoPasangan"]) {
+          const file = fd.get(nama);
+          if (file instanceof File && file.size > 0) fd.set(nama, await perkecilFoto(file));
+        }
+        setMenyiapkan(false);
         const terlaluBesar = (nama: string) => {
           const file = fd.get(nama);
           return file instanceof File && file.size > UKURAN_MAKS ? "Ukuran file maksimal 5 MB." : undefined;
@@ -581,8 +591,8 @@ export function FormPenghuni(props: Props) {
         <Link href={props.batalHref} className={buttonStyles({ variant: "secondary" })}>
           Batal
         </Link>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Menyimpan..." : props.mode === "ubah" ? "Simpan perubahan" : "Simpan penghuni"}
+        <Button type="submit" disabled={sibuk}>
+          {menyiapkan ? "Menyiapkan foto..." : pending ? "Menyimpan..." : props.mode === "ubah" ? "Simpan perubahan" : "Simpan penghuni"}
         </Button>
       </div>
     </form>
