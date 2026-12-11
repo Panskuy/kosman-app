@@ -16,6 +16,7 @@ export const STATUS_KAMAR_LABEL: Record<StatusKamar, string> = {
 export const HARGA_MAKS = 100_000_000;
 export const FASILITAS_MAKS = 20;
 export const FOTO_KAMAR_MAKS = 8;
+export const DESKRIPSI_MAKS = 1000;
 /** Batas sisi kamar dalam meter. Di luar ini hampir pasti salah ketik (mis. sentimeter ditulis sebagai meter). */
 export const UKURAN_MIN_M = 1;
 export const UKURAN_MAKS_M = 20;
@@ -103,7 +104,7 @@ export const kamarSchema = z.object({
   deskripsi: z
     .string()
     .trim()
-    .max(1000, "Deskripsi maksimal 1000 karakter")
+    .max(DESKRIPSI_MAKS, `Deskripsi maksimal ${DESKRIPSI_MAKS} karakter`)
     .transform((v) => v || null),
 })
   // Ukuran diisi lengkap (panjang dan lebar) atau dikosongkan keduanya.

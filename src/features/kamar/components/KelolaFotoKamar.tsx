@@ -134,26 +134,32 @@ export function KelolaFotoKamar({ kamar, foto }: Props) {
   return (
     <div className="flex flex-col gap-5">
       {foto.length === 0 ? (
-        <p className="rounded-[10px] border border-dashed border-garis-input px-4 py-6 text-sm text-redup">
+        <p className="rounded-[10px] border border-dashed border-garis-input px-4 py-8 text-center text-sm text-redup">
           Belum ada foto. Calon penghuni akan melihat kamar ini tanpa gambar sampai foto ditambahkan.
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {foto.map((f, i) => (
             <li key={f.id} className="flex flex-col gap-2">
               <div className="relative aspect-4/3 overflow-hidden rounded-[10px] bg-foto">
+                <span
+                  className={
+                    i === 0
+                      ? "absolute top-2 left-2 z-10 rounded-[6px] bg-brand px-2 py-0.5 text-xs font-semibold text-white"
+                      : "absolute top-2 left-2 z-10 rounded-[6px] bg-tinta/75 px-2 py-0.5 text-xs font-medium text-white"
+                  }
+                >
+                  {i === 0 ? "Foto utama" : i + 1}
+                </span>
                 <Image
                   src={f.url}
                   alt={`Foto ${i + 1} kamar ${kamar.nomor}`}
                   fill
-                  sizes="(min-width: 1024px) 200px, (min-width: 640px) 30vw, 45vw"
+                  sizes="(min-width: 1024px) 280px, (min-width: 640px) 30vw, 45vw"
                   className="object-cover"
                 />
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-redup">{i === 0 ? "Foto utama" : `Foto ${i + 1}`}</span>
-                <TombolHapusFoto kamarId={kamar.id} foto={f} nomor={i + 1} />
-              </div>
+              <TombolHapusFoto kamarId={kamar.id} foto={f} nomor={i + 1} />
             </li>
           ))}
         </ul>
