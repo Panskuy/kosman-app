@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
  * Tab penghuni (DESIGN.md §6.8): navigasi bawah tetap di HP, deretan tab di header pada layar lebar.
  * Tab aktif: teks brand tebal + garis 3 px, jadi tidak bergantung pada warna saja.
  */
-export function NavPenghuni({ posisi }: { posisi: "bawah" | "atas" }) {
+export function NavPenghuni({ posisi, terang = false }: { posisi: "bawah" | "atas"; terang?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -32,8 +32,11 @@ export function NavPenghuni({ posisi }: { posisi: "bawah" | "atas" }) {
                 aria-current={aktif ? "page" : undefined}
                 className={cn(
                   "flex h-14 items-center justify-center border-b-[3px] px-4 text-sm transition-colors duration-150",
-                  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
-                  aktif ? "border-brand font-bold text-brand" : "border-transparent font-medium text-redup hover:text-tinta",
+                  "focus-visible:outline-2 focus-visible:-outline-offset-2",
+                  terang ? "text-white focus-visible:outline-white" : "focus-visible:outline-brand",
+                  aktif ? "font-bold" : "border-transparent font-medium",
+                  aktif && (terang ? "border-white" : "border-brand text-brand"),
+                  !aktif && !terang && "text-redup hover:text-tinta",
                 )}
               >
                 {item.label}

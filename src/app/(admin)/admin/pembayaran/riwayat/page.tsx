@@ -51,7 +51,7 @@ export default async function RiwayatPembayaranPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="kepala-admin">
         <Link href="/admin/pembayaran" className={`${tautan} text-sm`}>
           Kembali ke Pembayaran
         </Link>
@@ -60,11 +60,11 @@ export default async function RiwayatPembayaranPage({ searchParams }: Props) {
       </div>
 
       {total === 0 ? (
-        <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+        <p className="rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
           Belum ada bukti bayar. Riwayat muncul setelah penghuni mengirim bukti transfer.
         </p>
       ) : data.length === 0 ? (
-        <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+        <p className="rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
           Halaman ini kosong.{" "}
           <Link href="/admin/pembayaran/riwayat" className={tautan}>
             Kembali ke halaman 1
@@ -72,7 +72,7 @@ export default async function RiwayatPembayaranPage({ searchParams }: Props) {
         </p>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-[14px] border border-garis bg-permukaan lg:block">
+          <div className="hidden overflow-hidden rounded-[20px] border border-garis bg-permukaan lg:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-garis bg-latar text-redup">
                 <tr>
@@ -113,7 +113,7 @@ export default async function RiwayatPembayaranPage({ searchParams }: Props) {
 
           <ul className="flex flex-col gap-3 lg:hidden">
             {data.map((p) => (
-              <li key={p.id} className="flex flex-col gap-2 rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+              <li key={p.id} className="flex flex-col gap-2 rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     {p.tagihan.penghuni.kamar && <PelatKamar nomor={p.tagihan.penghuni.kamar.nomor} />}

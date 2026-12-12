@@ -20,7 +20,7 @@ export default async function UbahPenghuniPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="kepala-admin">
         <Link href={`/admin/penghuni/${penghuni.id}`} className={gayaTautan}>
           Kembali ke data {penghuni.user.name}
         </Link>
@@ -29,7 +29,7 @@ export default async function UbahPenghuniPage({ params }: Props) {
           Nama dan email login diubah di menu Akun Pengguna. Kamar diubah lewat tombol Pindah kamar.
         </p>
       </div>
-      <div className="rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
+      <div className="rounded-[20px] border border-garis bg-permukaan p-4 sm:p-6">
         <FormPenghuni
           mode="ubah"
           action={ubahPenghuni}

@@ -28,7 +28,7 @@ export default async function UbahTransaksiPage({ params }: Props) {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <div>
+      <div className="kepala-admin">
         <Link
           href={kembali}
           className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -37,7 +37,7 @@ export default async function UbahTransaksiPage({ params }: Props) {
         </Link>
         <h1 className="text-[30px] leading-9">Ubah transaksi</h1>
       </div>
-      <div className="rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
+      <div className="rounded-[20px] border border-garis bg-permukaan p-4 sm:p-6">
         <FormTransaksi
           action={ubahTransaksi}
           kategori={kategori}

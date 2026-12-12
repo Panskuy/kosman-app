@@ -55,7 +55,7 @@ export default async function KomplainAdminPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="kepala-admin">
         <h1 className="text-[30px] leading-9">Komplain</h1>
         <p className="mt-1 text-sm text-redup">
           Komplain fasilitas kamar dan area bersama dari penghuni. Ubah statusnya agar pelapor tahu perkembangannya.
@@ -75,13 +75,13 @@ export default async function KomplainAdminPage({ searchParams }: Props) {
       )}
 
       {komplain.length === 0 ? (
-        <p className="rounded-[14px] border border-garis bg-permukaan p-4">
+        <p className="rounded-[20px] border border-garis bg-permukaan p-4">
           {selesai
             ? "Belum ada komplain yang selesai ditangani."
             : "Tidak ada komplain yang menunggu penanganan. Komplain baru dari penghuni muncul di sini."}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-garis rounded-[14px] border border-garis bg-permukaan">
+        <ul className="flex flex-col divide-y divide-garis rounded-[20px] border border-garis bg-permukaan">
           {komplain.map((k) => (
             <Baris key={k.id} k={k} selesai={selesai} />
           ))}

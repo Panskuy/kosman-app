@@ -14,6 +14,8 @@ const csp = [
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
+  // Peta lokasi di landing page (Google Maps).
+  "frame-src 'self' https://www.google.com",
   "font-src 'self'",
   `connect-src 'self'${dev ? " ws: wss:" : ""}`,
   "object-src 'none'",

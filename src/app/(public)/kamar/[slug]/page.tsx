@@ -4,12 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { CaraMemesan } from "@/components/shared/CaraMemesan";
 import { GaleriFoto } from "@/components/shared/LihatFoto";
 import { buttonStyles } from "@/components/ui/Button";
 import { PelatKamar } from "@/components/ui/PelatKamar";
 import { gayaTautan } from "@/components/ui/tautan";
 import { env } from "@/config/env";
 import { KartuKamar } from "@/features/kamar/components/KartuKamar";
+import { LatarFoto } from "@/features/kamar/components/LatarFoto";
 import { pesanWaKamar } from "@/features/kamar/pesan-wa";
 import { StatusKamarBadge } from "@/features/kamar/components/StatusKamarBadge";
 import { cmKeMeter, formatLuas, TIPE_KAMAR_LABEL } from "@/features/kamar/schemas/kamar-schema";
@@ -86,30 +88,45 @@ export default async function DetailKamarPublikPage({ params }: Props) {
   ];
 
   return (
-    <div className="flex flex-col gap-12">
-      <div className="flex flex-col gap-4">
-        <nav aria-label="Jejak halaman">
-          <ol className="flex flex-wrap items-center gap-x-2 text-sm">
-            <li>
-              <Link href="/kamar" className={gayaTautan}>
-                Daftar kamar
-              </Link>
-            </li>
-            <li aria-hidden="true" className="text-redup">
-              /
-            </li>
-            <li aria-current="page" className="text-redup">
-              Kamar {kamar.nomor}
-            </li>
-          </ol>
-        </nav>
+    // Di HP ada bar pesan yang menempel di bawah, jadi isi halaman diberi ruang.
+    <div className={cn("flex flex-col gap-12", kosong && linkPesan && "pb-20 lg:pb-0")}>
+      {/* Kepala berwarna, senada dengan daftar kamar. */}
+      <div className="mx-[calc(50%-50vw)] -mt-6 bg-brand pt-4 pb-24 text-white sm:-mt-10 sm:pt-6">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-4">
+          <nav aria-label="Jejak halaman">
+            <ol className="flex flex-wrap items-center gap-x-2 text-sm">
+              <li>
+                <Link
+                  href="/kamar"
+                  className="inline-flex min-h-11 items-center font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  Daftar kamar
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page">Kamar {kamar.nomor}</li>
+            </ol>
+          </nav>
+          <div className="dari-kiri">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-[36px] leading-[42px] sm:text-[48px] sm:leading-[54px]">Kamar {kamar.nomor}</h1>
+              <StatusKamarBadge status={kamar.status} />
+            </div>
+            <p className="mt-2 text-lg">
+              Kamar {tipe} di Zanjabila Kos, {formatRupiah(kamar.harga)} per bulan.
+            </p>
+          </div>
+        </div>
+      </div>
 
+      <div className="relative z-10 -mt-28">
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 lg:gap-y-8">
           {/* Galeri */}
-          <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-1">
+          <div className="flex flex-col gap-3 rounded-[20px] border border-garis bg-permukaan p-2 lg:col-start-1 lg:row-start-1">
             {fotoUtama ? (
               <>
                 <div className="relative aspect-4/3 overflow-hidden rounded-[14px] bg-foto">
+                  <LatarFoto />
                   <Image
                     src={fotoUtama}
                     alt={`Foto kamar ${kamar.nomor}, 1 dari ${kamar.foto.length}`}
@@ -135,8 +152,8 @@ export default async function DetailKamarPublikPage({ params }: Props) {
                 )}
               </>
             ) : (
-              <div className="flex aspect-4/3 items-center justify-center rounded-[14px] bg-foto text-sm text-redup">
-                Foto belum diunggah
+              <div className="relative aspect-4/3 overflow-hidden rounded-[14px]">
+                <LatarFoto keterangan="Foto belum diunggah" />
               </div>
             )}
           </div>
@@ -144,21 +161,14 @@ export default async function DetailKamarPublikPage({ params }: Props) {
           {/* Ringkasan harga: di HP tepat di bawah foto, di layar lebar menempel di kanan saat digulir */}
           <aside
             aria-label={`Ringkasan kamar ${kamar.nomor}`}
-            className="flex flex-col gap-5 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+            className="flex flex-col gap-5 rounded-[20px] border border-garis bg-permukaan p-4 sm:p-6 lg:sticky lg:top-22 lg:col-start-2 lg:row-span-2 lg:row-start-1"
           >
-            <div className="flex flex-wrap items-center gap-3">
-              <h1>
-                <PelatKamar nomor={kamar.nomor} ukuran="besar" />
-              </h1>
-              <StatusKamarBadge status={kamar.status} />
-            </div>
-
-            <div>
-              <p className="text-lg font-semibold">Kamar {tipe}</p>
-              <p className="mt-1">
-                <span className="text-2xl font-bold tabular-nums">{formatRupiah(kamar.harga)}</span>
-                <span className="text-redup"> / bulan</span>
-              </p>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-redup">Sewa per bulan</p>
+                <p className="text-[30px] leading-9 font-bold tabular-nums">{formatRupiah(kamar.harga)}</p>
+              </div>
+              <PelatKamar nomor={kamar.nomor} ukuran="besar" />
             </div>
 
             <dl className="grid grid-cols-3 divide-x divide-garis rounded-[10px] bg-latar">
@@ -208,11 +218,13 @@ export default async function DetailKamarPublikPage({ params }: Props) {
                 <h2 id="fasilitas-judul" className="font-display text-xl">
                   Fasilitas kamar
                 </h2>
-                <ul className="mt-2 grid gap-x-8 sm:grid-cols-2">
+                <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {kamar.fasilitas.map((f) => (
-                    <li key={f} className="flex items-center gap-3 border-b border-garis py-3">
-                      <Centang />
-                      {f}
+                    <li key={f} className="flex items-center gap-2.5 rounded-[14px] border border-garis bg-permukaan p-3">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ok-soft">
+                        <Centang />
+                      </span>
+                      <span className="min-w-0 text-sm break-words">{f}</span>
                     </li>
                   ))}
                 </ul>
@@ -231,8 +243,10 @@ export default async function DetailKamarPublikPage({ params }: Props) {
         </div>
       </div>
 
+      {kosong && <CaraMemesan />}
+
       {lainnya.length > 0 && (
-        <section aria-labelledby="lainnya-judul" className="flex flex-col gap-4">
+        <section aria-labelledby="lainnya-judul" className={cn("flex flex-col gap-4 pt-10", !kosong && "border-t border-garis")}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h2 id="lainnya-judul" className="font-display text-xl">
               Kamar kosong lainnya
@@ -241,14 +255,26 @@ export default async function DetailKamarPublikPage({ params }: Props) {
               Lihat semua kamar kosong
             </Link>
           </div>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4 lg:grid-cols-3">
+          <ul className="urut flex flex-wrap gap-3 sm:gap-6">
             {lainnya.map((k) => (
-              <li key={k.id}>
+              <li key={k.id} className="w-[calc(50%-6px)] sm:w-[340px]">
                 <KartuKamar kamar={k} tingkatJudul="h3" />
               </li>
             ))}
           </ul>
         </section>
+      )}
+
+      {kosong && linkPesan && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-garis bg-permukaan px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          <p className="leading-tight">
+            <span className="block text-lg font-bold tabular-nums">{formatRupiah(kamar.harga)}</span>
+            <span className="text-[13px] text-redup">per bulan</span>
+          </p>
+          <a href={linkPesan} target="_blank" rel="noopener noreferrer" className={buttonStyles({ className: "rounded-full px-6" })}>
+            Pesan kamar
+          </a>
+        </div>
       )}
     </div>
   );

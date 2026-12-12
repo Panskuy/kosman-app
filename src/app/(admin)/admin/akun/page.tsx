@@ -11,9 +11,11 @@ export default async function AkunSayaPage() {
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <h1 className="text-[30px] leading-9">Akun saya</h1>
+      <div className="kepala-admin">
+        <h1 className="text-[30px] leading-9">Akun saya</h1>
+      </div>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-[14px] border border-garis bg-permukaan p-5 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-[20px] border border-garis bg-permukaan p-5 text-sm">
         <dt className="text-redup">Nama</dt>
         <dd className="min-w-0 font-semibold break-words">{user.name}</dd>
         <dt className="text-redup">Peran</dt>
@@ -24,7 +26,7 @@ export default async function AkunSayaPage() {
 
       <section
         aria-labelledby="ganti-password-judul"
-        className="flex flex-col gap-4 rounded-[14px] border border-garis bg-permukaan p-5"
+        className="flex flex-col gap-4 rounded-[20px] border border-garis bg-permukaan p-5"
       >
         <div>
           <h2 id="ganti-password-judul" className="font-display text-xl">

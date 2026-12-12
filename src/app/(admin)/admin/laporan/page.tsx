@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { PindahBulan } from "@/components/shared/PindahBulan";
 import { buttonStyles } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Label } from "@/components/ui/Label";
@@ -38,9 +38,7 @@ function bacaPeriode(sp: Awaited<Props["searchParams"]>): Periode | null {
 
 const BULAN = Array.from({ length: 12 }, (_, i) => i + 1);
 
-const tautanPeriode =
-  "inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
-const kotak = "rounded-[14px] border border-garis bg-permukaan";
+const kotak = "rounded-[20px] border border-garis bg-permukaan";
 const judulBagian = "font-display text-[22px] leading-7";
 
 function Rupiah({ nilai, className }: { nilai: number; className?: string }) {
@@ -70,7 +68,7 @@ export default async function LaporanPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="kepala-admin flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Laporan Bulanan</h1>
           <p className="mt-1 text-sm text-redup">
@@ -98,14 +96,10 @@ export default async function LaporanPage({ searchParams }: Props) {
           <h2 id="ringkasan-judul" className={judulBagian}>
             {lap.label}
           </h2>
-          <nav aria-label="Pilih bulan" className="flex flex-wrap gap-x-5">
-            <Link href={`/admin/laporan?periode=${kunciPeriode(sebelum)}`} className={tautanPeriode}>
-              Sebelumnya: {labelPeriode(sebelum)}
-            </Link>
-            <Link href={`/admin/laporan?periode=${kunciPeriode(sesudah)}`} className={tautanPeriode}>
-              Berikutnya: {labelPeriode(sesudah)}
-            </Link>
-          </nav>
+          <PindahBulan
+            sebelum={{ href: `/admin/laporan?periode=${kunciPeriode(sebelum)}`, label: labelPeriode(sebelum) }}
+            sesudah={{ href: `/admin/laporan?periode=${kunciPeriode(sesudah)}`, label: labelPeriode(sesudah) }}
+          />
         </div>
 
         <form action="/admin/laporan" className="flex flex-wrap items-end gap-3">
@@ -135,7 +129,7 @@ export default async function LaporanPage({ searchParams }: Props) {
         </form>
 
         {lap.terpotong && (
-          <p role="alert" className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
+          <p role="alert" className="rounded-[20px] bg-warn-soft p-4 text-sm text-warn">
             Transaksi bulan ini terlalu banyak sehingga hanya sebagian yang dihitung. Angka di bawah belum lengkap;
             hubungi pengembang aplikasi.
           </p>

@@ -456,6 +456,10 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 
 ## 11. Catatan Perubahan
 
+### 12 Des 2026
+
+- **Landing page publik di `/`** (di luar charter awal; **perlu persetujuan change request dari PM**). Sebelumnya `/` langsung mengalihkan ke `/kamar`. Daftar kamar tetap di `/kamar` (Deliverable 3.2).
+
 Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di atas.
 
 ### 10 Des 2026 (11)

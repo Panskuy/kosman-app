@@ -179,7 +179,7 @@ function BuktiUtama({ item, buka }: { item: ItemAntreanTampil; buka: Buka }) {
   return (
     <article
       aria-labelledby={`bukti-${item.id}`}
-      className="grid gap-5 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-5 grid-cols-[minmax(0,1fr)] md:grid-cols-[18rem_minmax(0,1fr)]"
+      className="grid gap-5 rounded-[20px] border border-garis bg-permukaan p-4 sm:p-5 grid-cols-[minmax(0,1fr)] md:grid-cols-[18rem_minmax(0,1fr)]"
     >
       <Pratinjau item={item} ukuran="h-72 w-full" muat="contain" />
       <div className="flex min-w-0 flex-col gap-4">
@@ -266,7 +266,7 @@ export function PanelAntrean({ items }: { items: ItemAntreanTampil[] }) {
       </div>
 
       {!utama ? (
-        <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+        <p className="rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
           Tidak ada bukti bayar yang menunggu. Bukti baru dari penghuni muncul di sini.
         </p>
       ) : (
@@ -275,7 +275,7 @@ export function PanelAntrean({ items }: { items: ItemAntreanTampil[] }) {
           {sisa.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="mt-2 text-sm font-semibold">Berikutnya ({sisa.length})</h3>
-              <ul className="divide-y divide-garis rounded-[14px] border border-garis bg-permukaan">
+              <ul className="divide-y divide-garis rounded-[20px] border border-garis bg-permukaan">
                 {sisa.map((item) => (
                   <BuktiBerikutnya key={item.id} item={item} buka={buka} />
                 ))}

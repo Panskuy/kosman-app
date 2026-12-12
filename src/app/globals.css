@@ -65,6 +65,184 @@
   }
 }
 
+/*
+ * DESIGN.md §10: animasi masuk sekali jalan untuk halaman non-admin. Hanya berjalan bila pengguna tidak
+ * meminta gerak dikurangi. Fill "backwards" agar tidak ada transform tersisa (dialog dan sticky aman).
+ *   .urut-halaman : dipasang di <main>, seksi di dalam pembungkus halaman muncul berurutan
+ *   .urut         : anak langsungnya muncul berurutan
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .urut-halaman > * > *,
+  .urut > * {
+    animation: muncul 650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--jeda-awal, 0ms);
+  }
+
+  .urut-halaman > * > :nth-child(2),
+  .urut > :nth-child(2) {
+    animation-delay: calc(var(--jeda-awal, 0ms) + 120ms);
+  }
+  .urut-halaman > * > :nth-child(3),
+  .urut > :nth-child(3) {
+    animation-delay: calc(var(--jeda-awal, 0ms) + 240ms);
+  }
+  .urut-halaman > * > :nth-child(4),
+  .urut > :nth-child(4) {
+    animation-delay: calc(var(--jeda-awal, 0ms) + 360ms);
+  }
+  .urut-halaman > * > :nth-child(5),
+  .urut > :nth-child(5) {
+    animation-delay: calc(var(--jeda-awal, 0ms) + 480ms);
+  }
+  .urut-halaman > * > :nth-child(n + 6),
+  .urut > :nth-child(n + 6) {
+    animation-delay: calc(var(--jeda-awal, 0ms) + 600ms);
+  }
+
+  /* Pintu 404 terbuka sedikit: di baliknya kosong. */
+  .pintu-terbuka {
+    animation: buka-pintu 900ms cubic-bezier(0.22, 1, 0.36, 1) 500ms forwards;
+  }
+
+  /* Gembok 403 bergoyang sekali, seperti pintu yang dicoba dibuka. */
+  .gembok-goyang {
+    transform-origin: top center;
+    animation: goyang 700ms ease-in-out 600ms;
+  }
+}
+
+/* Landing page: pintu naik dari lantai, teks masuk dari kiri, bagian bawah muncul saat digulir. */
+@media (prefers-reduced-motion: no-preference) {
+  .pintu-naik {
+    animation: naik 900ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  }
+
+  .dari-kiri > * {
+    animation: dari-kiri 800ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .dari-kiri > :nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .dari-kiri > :nth-child(3) {
+    animation-delay: 320ms;
+  }
+
+  /* Tanpa dukungan view() (mis. Firefox lama), isi langsung tampil. */
+  @supports (animation-timeline: view()) {
+    .urut-halaman > * > .gulir,
+    .gulir-anak > * {
+      animation: gulir linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    .gulir-anak > :nth-child(3n + 2) {
+      animation-range: entry 15% entry 85%;
+    }
+    .gulir-anak > :nth-child(3n + 3) {
+      animation-range: entry 30% entry 100%;
+    }
+  }
+}
+
+@keyframes naik {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes dari-kiri {
+  from {
+    opacity: 0;
+    transform: translateX(-64px);
+  }
+}
+
+@keyframes gulir {
+  from {
+    opacity: 0;
+    transform: translateY(80px) scale(0.92);
+  }
+}
+
+/* Kepala halaman admin: judul, keterangan, dan tombol utama, dipisah garis dari isi halaman. */
+@layer components {
+  .kepala-admin {
+    border-bottom: 1px dashed var(--color-garis-input);
+    padding-bottom: 1.25rem;
+  }
+}
+
+/* Latar landing page: motif kos samar selebar layar, dan pita warna bertepi gelombang di balik seksi tertentu. */
+.latar-kos {
+  position: relative;
+  isolation: isolate;
+}
+.latar-kos::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27220%27%20height%3D%27220%27%20viewBox%3D%270%200%20220%20220%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%238a4513%27%20stroke-opacity%3D%27.11%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cg%20transform%3D%27translate(24%2026)%20rotate(-20)%27%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2710%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M17%2017l18%2018m-7-7l6-6m0%2012l5-5%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(140%2034)%20rotate(10)%27%3E%3Cpath%20d%3D%27M0%2044V12a14%2014%200%200%201%2028%200v32z%27%2F%3E%3Ccircle%20cx%3D%2721%27%20cy%3D%2726%27%20r%3D%271.5%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(46%20146)%20rotate(8)%27%3E%3Crect%20width%3D%2744%27%20height%3D%2722%27%20rx%3D%2711%27%2F%3E%3Cpath%20d%3D%27M13%2011h18%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(160%20142)%20rotate(-8)%27%3E%3Cpath%20d%3D%27M10%200c7%209%2010%2014%2010%2019a10%2010%200%200%201-20%200c0-5%203-10%2010-19z%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+}
+
+.pita {
+  position: relative;
+  isolation: isolate;
+}
+.pita::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem calc(50% - 50vw);
+  z-index: -1;
+  background-color: var(--color-segmen);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27220%27%20height%3D%27220%27%20viewBox%3D%270%200%20220%20220%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%238a4513%27%20stroke-opacity%3D%27.11%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cg%20transform%3D%27translate(24%2026)%20rotate(-20)%27%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2710%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M17%2017l18%2018m-7-7l6-6m0%2012l5-5%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(140%2034)%20rotate(10)%27%3E%3Cpath%20d%3D%27M0%2044V12a14%2014%200%200%201%2028%200v32z%27%2F%3E%3Ccircle%20cx%3D%2721%27%20cy%3D%2726%27%20r%3D%271.5%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(46%20146)%20rotate(8)%27%3E%3Crect%20width%3D%2744%27%20height%3D%2722%27%20rx%3D%2711%27%2F%3E%3Cpath%20d%3D%27M13%2011h18%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(160%20142)%20rotate(-8)%27%3E%3Cpath%20d%3D%27M10%200c7%209%2010%2014%2010%2019a10%2010%200%200%201-20%200c0-5%203-10%2010-19z%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  mask-image:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27120%27%20height%3D%2724%27%20viewBox%3D%270%200%20120%2024%27%3E%3Cpath%20d%3D%27M0%2024V12C30-4%2030-4%2060%2012s30%2016%2060%200v12z%27%2F%3E%3C%2Fsvg%3E"),
+    linear-gradient(#000 0 0),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27120%27%20height%3D%2724%27%20viewBox%3D%270%200%20120%2024%27%3E%3Cpath%20d%3D%27M0%200v12c30%2016%2030%2016%2060%200s30-16%2060%200V0z%27%2F%3E%3C%2Fsvg%3E");
+  mask-size:
+    120px 24px,
+    100% calc(100% - 46px),
+    120px 24px;
+  mask-position:
+    top,
+    center,
+    bottom;
+  mask-repeat:
+    repeat-x,
+    no-repeat,
+    repeat-x;
+}
+
+@keyframes muncul {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.96);
+  }
+}
+
+@keyframes buka-pintu {
+  to {
+    transform: perspective(700px) rotateY(-24deg);
+  }
+}
+
+@keyframes goyang {
+  20% {
+    transform: rotate(14deg);
+  }
+  40% {
+    transform: rotate(-11deg);
+  }
+  60% {
+    transform: rotate(7deg);
+  }
+  80% {
+    transform: rotate(-3deg);
+  }
+}
+
 /* DESIGN.md §10: semua transisi dimatikan bila pengguna meminta gerak dikurangi. */
 @media (prefers-reduced-motion: reduce) {
   *,

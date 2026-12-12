@@ -178,3 +178,14 @@ export async function ambilKamarPublik(slug: string) {
 }
 
 export type KamarPublik = Awaited<ReturnType<typeof ambilKamarKosongPublik>>["kamar"][number];
+
+/** Semua kamar untuk papan status dan perbandingan tipe di landing page. Tanpa data penghuni. */
+export async function ambilPapanKamar() {
+  return prisma.kamar.findMany({
+    select: { nomor: true, slug: true, status: true, tipe: true, harga: true, fasilitas: true },
+    orderBy: { nomor: "asc" },
+    take: BATAS_DAFTAR,
+  });
+}
+
+export type PapanKamarItem = Awaited<ReturnType<typeof ambilPapanKamar>>[number];

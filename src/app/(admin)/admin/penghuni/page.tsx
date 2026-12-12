@@ -45,7 +45,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="kepala-admin flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Penghuni</h1>
           <p className="mt-1 text-sm text-redup">
@@ -62,7 +62,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
       </div>
 
       {akunMenunggu.length > 0 && (
-        <section aria-labelledby="akun-menunggu" className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
+        <section aria-labelledby="akun-menunggu" className="rounded-[20px] bg-warn-soft p-4 text-sm text-warn">
           <h2 id="akun-menunggu" className="font-semibold">
             {akunMenunggu.length} akun penghuni tanpa data hunian
           </h2>
@@ -84,7 +84,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
       <FilterSegmen label="Saring penghuni" opsi={opsi} />
 
       {penghuni.length === 0 ? (
-        <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+        <p className="rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
           {!aktif
             ? "Belum ada penghuni yang tercatat keluar."
             : bolehTambah
@@ -94,7 +94,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
       ) : (
         <>
           {/* Layar lebar: tabel */}
-          <div className="hidden overflow-hidden rounded-[14px] border border-garis bg-permukaan md:block">
+          <div className="hidden overflow-hidden rounded-[20px] border border-garis bg-permukaan md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-garis bg-latar text-redup">
                 <tr>
@@ -136,7 +136,7 @@ export default async function PenghuniPage({ searchParams }: Props) {
           {/* HP: kartu */}
           <ul className="flex flex-col gap-3 md:hidden">
             {penghuni.map((p) => (
-              <li key={p.id} className="flex flex-col gap-1 rounded-[14px] border border-garis bg-permukaan px-4 pt-2 pb-4">
+              <li key={p.id} className="flex flex-col gap-1 rounded-[20px] border border-garis bg-permukaan px-4 pt-2 pb-4">
                 <div className="flex items-center justify-between gap-3">
                   <Link href={`/admin/penghuni/${p.id}`} className={tautanNama}>
                     {p.user.name}

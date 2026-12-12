@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
  */
 export function KeadaanGalat({ apa, reset }: { apa: string; reset: () => void }) {
   return (
-    <div role="alert" className="flex max-w-xl flex-col items-start gap-4 rounded-[14px] border border-garis bg-permukaan p-5">
+    <div role="alert" className="flex max-w-xl flex-col items-start gap-4 rounded-[20px] border border-garis bg-permukaan p-5">
       <p>
         {apa} gagal dimuat. Periksa koneksi internet, lalu coba lagi. Jika tetap gagal, hubungi pengelola kos.
       </p>

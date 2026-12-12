@@ -49,7 +49,7 @@ export function MobileNav({ groups, footer }: Props) {
         onClick={() => setTerbuka(true)}
         aria-expanded={terbuka}
         aria-controls="menu-hp"
-        className="h-11 rounded-[10px] border border-garis-input bg-permukaan px-4 text-sm font-semibold text-tinta hover:bg-segmen focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="h-11 rounded-[10px] border border-garis-input bg-permukaan px-4 text-sm font-semibold text-tinta hover:bg-segmen focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         Menu
       </button>
@@ -63,20 +63,20 @@ export function MobileNav({ groups, footer }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-permukaan px-3 py-4 shadow-lg"
+            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-brand px-3 py-4 shadow-lg"
           >
             <div className="flex items-center justify-between px-3">
-              <NamaKos />
+              <NamaKos terang />
               <button
                 type="button"
                 onClick={() => setTerbuka(false)}
-                className="h-11 rounded-md px-3 text-sm font-semibold text-tinta hover:bg-segmen focus-visible:outline-2 focus-visible:outline-brand"
+                className="h-11 rounded-full px-3 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-white"
               >
                 Tutup
               </button>
             </div>
             <NavMenu groups={groups} onNavigate={() => setTerbuka(false)} />
-            <div className="mt-auto border-t border-garis px-3 pt-4">{footer}</div>
+            <div className="mt-auto rounded-[20px] bg-permukaan p-3">{footer}</div>
           </div>
         </div>
       )}

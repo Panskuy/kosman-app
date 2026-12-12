@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Ikon } from "@/components/shared/Ikon";
+import { PindahBulan } from "@/components/shared/PindahBulan";
 import { buttonStyles } from "@/components/ui/Button";
 import { roleHasPermission } from "@/config/permissions";
 import { DaftarTransaksi, type TransaksiBaris } from "@/features/keuangan/components/DaftarTransaksi";
@@ -14,8 +16,6 @@ export const metadata: Metadata = { title: "Pemasukan & Pengeluaran" };
 
 type Props = { searchParams: Promise<{ periode?: string | string[]; disimpan?: string }> };
 
-const tautanPeriode =
-  "inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 function keBaris(t: TransaksiTampil): TransaksiBaris {
   return {
@@ -43,10 +43,11 @@ export default async function KeuanganPage({ searchParams }: Props) {
   const label = labelPeriode(periode);
   const sebelum = geserPeriode(periode, -1);
   const sesudah = geserPeriode(periode, 1);
+  const terpakai = total.pemasukan > 0 ? Math.round((total.pengeluaran / total.pemasukan) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="kepala-admin flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Pemasukan & Pengeluaran</h1>
           <p className="mt-1 text-sm text-redup">
@@ -61,45 +62,54 @@ export default async function KeuanganPage({ searchParams }: Props) {
       </div>
 
       {sp.disimpan === "1" && (
-        <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
+        <p role="status" className="rounded-[20px] bg-ok-soft p-4 text-sm text-ok">
           Transaksi disimpan.
         </p>
       )}
 
       <section aria-labelledby="periode-judul" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 id="periode-judul" className="font-display text-[22px] leading-7">
             {label}
           </h2>
-          <nav aria-label="Pilih bulan" className="flex flex-wrap gap-x-5">
-            <Link href={`/admin/keuangan?periode=${kunciPeriode(sebelum)}`} className={tautanPeriode}>
-              Sebelumnya: {labelPeriode(sebelum)}
-            </Link>
-            <Link href={`/admin/keuangan?periode=${kunciPeriode(sesudah)}`} className={tautanPeriode}>
-              Berikutnya: {labelPeriode(sesudah)}
-            </Link>
-          </nav>
+          <PindahBulan
+            sebelum={{ href: `/admin/keuangan?periode=${kunciPeriode(sebelum)}`, label: labelPeriode(sebelum) }}
+            sesudah={{ href: `/admin/keuangan?periode=${kunciPeriode(sesudah)}`, label: labelPeriode(sesudah) }}
+          />
         </div>
 
-        <dl className="grid gap-x-8 gap-y-3 rounded-[14px] border border-garis bg-permukaan p-4 sm:grid-cols-3 sm:p-5">
-          <div>
-            <dt className="text-sm text-redup">Pemasukan</dt>
-            <dd className="text-xl font-semibold text-ok tabular-nums">{formatRupiah(total.pemasukan)}</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-redup">Pengeluaran</dt>
-            <dd className="text-xl font-semibold text-danger tabular-nums">{formatRupiah(total.pengeluaran)}</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-redup">Selisih</dt>
-            <dd className={cn("text-xl font-semibold tabular-nums", total.selisih < 0 && "text-danger")}>
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="rounded-[20px] bg-brand p-5 text-white sm:col-span-2 lg:col-span-1">
+            <dt className="text-sm">Selisih</dt>
+            <dd className="mt-1 font-display text-[34px] leading-10 tabular-nums">
               {total.selisih < 0 ? `minus ${formatRupiah(-total.selisih)}` : formatRupiah(total.selisih)}
             </dd>
+            {total.pemasukan > 0 && (
+              <dd className="mt-3">
+                {/* Seberapa besar pemasukan yang terpakai; angkanya tertulis di bawahnya. */}
+                <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-white/25">
+                  <span className="block h-full rounded-full bg-kuningan" style={{ width: `${Math.min(terpakai, 100)}%` }} />
+                </span>
+                <span className="mt-1.5 block text-[13px]">Pengeluaran {terpakai}% dari pemasukan</span>
+              </dd>
+            )}
           </div>
+          {[
+            { label: "Pemasukan", nilai: total.pemasukan, ikon: "tambah" as const, warna: "bg-ok-soft text-ok", teks: "text-ok" },
+            { label: "Pengeluaran", nilai: total.pengeluaran, ikon: "kurang" as const, warna: "bg-danger-soft text-danger", teks: "text-danger" },
+          ].map((r) => (
+            <div key={r.label} className="flex flex-col justify-between gap-4 rounded-[20px] border border-garis bg-permukaan p-5">
+              <dt className="flex items-center gap-3 text-sm font-semibold">
+                <Ikon nama={r.ikon} className={r.warna} />
+                {r.label}
+              </dt>
+              <dd className={cn("font-display text-[28px] leading-9 tabular-nums", r.teks)}>{formatRupiah(r.nilai)}</dd>
+            </div>
+          ))}
         </dl>
 
         {transaksi.length === 0 ? (
-          <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+          <p className="rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
             Belum ada transaksi di {label}.
             {bolehCatat && " Pilih Catat transaksi untuk mencatat pemasukan atau pengeluaran."}
           </p>

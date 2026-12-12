@@ -38,7 +38,7 @@ export function Dialog({ open, onClose, title, children, lebar = "biasa" }: Prop
       }}
       aria-labelledby={judulId}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] rounded-[14px] bg-permukaan p-0 text-tinta shadow-lg backdrop:bg-tinta/40",
+        "m-auto w-[calc(100%-2rem)] rounded-[24px] bg-permukaan p-0 text-tinta shadow-lg backdrop:bg-tinta/40",
         lebar === "lebar" ? "max-w-4xl" : "max-w-md",
       )}
     >

@@ -4,6 +4,7 @@ import type { StatusKamar, StatusKomplain } from "@prisma/client";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
+import { Gambar, type NamaIkon } from "@/components/shared/Ikon";
 import { TombolUnduh } from "@/components/shared/LihatFoto";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Chip, type NadaStatus } from "@/components/ui/Chip";
@@ -12,6 +13,7 @@ import { PelatKamar } from "@/components/ui/PelatKamar";
 import { StatusKamarBadge } from "@/features/kamar/components/StatusKamarBadge";
 import { NADA_KOMPLAIN, STATUS_KOMPLAIN_LABEL } from "@/features/komplain/schemas/komplain-schema";
 import { cn } from "@/lib/cn";
+import { linkWa, rapikanNomorWa } from "@/lib/whatsapp";
 
 /** Data satu kamar, sudah diformat di server. `fotoIdentitas` hanya pernah terisi untuk Pemilik. */
 export type KamarTampil = {
@@ -34,6 +36,13 @@ export type KamarTampil = {
     bayar: { teks: string; nada: NadaStatus };
     tagihan: { nominal: string; jatuhTempo: string } | null;
   } | null;
+};
+
+const LATAR_BAYAR: Record<NadaStatus, string> = {
+  ok: "bg-ok-soft text-ok",
+  warn: "bg-warn-soft text-warn",
+  danger: "bg-danger-soft text-danger",
+  netral: "bg-netral-soft text-netral",
 };
 
 const WARNA_TEKS: Record<NadaStatus, string> = {
@@ -66,6 +75,12 @@ export function LegendaKamar() {
   );
 }
 
+const LATAR_STATUS: Record<StatusKamar, string> = {
+  KOSONG: "bg-ok-soft",
+  TERBOOKING: "bg-warn-soft",
+  TERISI: "bg-latar",
+};
+
 /** Ubin kamar (DESIGN.md §6.5). Komplain aktif ditandai tepi merah DAN teks, bukan warna saja. */
 function UbinKamar({ kamar, onBuka }: { kamar: KamarTampil; onBuka: () => void }) {
   const p = kamar.penghuni;
@@ -76,13 +91,13 @@ function UbinKamar({ kamar, onBuka }: { kamar: KamarTampil; onBuka: () => void }
       onClick={onBuka}
       aria-haspopup="dialog"
       className={cn(
-        "flex h-full w-full flex-col items-start gap-2 rounded-[14px] bg-permukaan text-left transition-colors duration-150 hover:bg-segmen",
+        "flex h-full w-full flex-col items-start gap-2 rounded-[20px] bg-permukaan text-left transition-colors duration-150 hover:bg-segmen",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         // tepi 2 px menggantikan tepi 1 px, padding dikurangi 1 px agar isi tidak bergeser
         adaKomplain ? "border-2 border-danger p-[11px]" : "border border-garis p-3",
       )}
     >
-      <span className="flex w-full items-center justify-between gap-2">
+      <span className={cn("flex w-full items-center justify-between gap-2 rounded-[14px] p-2", LATAR_STATUS[kamar.status])}>
         <PelatKamar nomor={kamar.nomor} />
         <span className="text-xs text-redup">{kamar.tipe}</span>
       </span>
@@ -100,15 +115,6 @@ function UbinKamar({ kamar, onBuka }: { kamar: KamarTampil; onBuka: () => void }
       )}
       {adaKomplain && <span className="text-xs leading-4 font-semibold text-danger">{teksKomplain(kamar.komplain.jumlah)}</span>}
     </button>
-  );
-}
-
-function Baris({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-1.5 text-sm">
-      <dt className="text-redup">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </div>
   );
 }
 
@@ -140,75 +146,146 @@ function Identitas({ p }: { p: NonNullable<KamarTampil["penghuni"]> }) {
   );
 }
 
-function DetailKamar({ kamar, bolehKelolaKamar }: { kamar: KamarTampil; bolehKelolaKamar: boolean }) {
-  const p = kamar.penghuni;
+/** Latar kepala detail mengikuti status; statusnya tetap tertulis di label. */
+const KEPALA_STATUS: Record<StatusKamar, string> = {
+  KOSONG: "bg-ok-soft",
+  TERBOOKING: "bg-warn-soft",
+  TERISI: "bg-segmen",
+};
+
+function Judul({ ikon, children }: { ikon: NamaIkon; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <PelatKamar nomor={kamar.nomor} ukuran="besar" />
-        <div className="flex flex-col gap-1">
-          <span className="text-sm text-redup">Kamar {kamar.tipe}</span>
-          <StatusKamarBadge status={kamar.status} className="self-start" />
+    <h3 className="flex items-center gap-2 font-display text-lg leading-6">
+      <Gambar nama={ikon} className="text-brand" />
+      {children}
+    </h3>
+  );
+}
+
+function Penghuni({ p }: { p: NonNullable<KamarTampil["penghuni"]> }) {
+  const wa = rapikanNomorWa(p.noHp);
+  return (
+    <>
+      <div className="rounded-[20px] border border-garis p-4">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand font-display text-xl text-white"
+          >
+            {p.nama.charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <Link href={`/admin/penghuni/${p.id}`} className={cn(tautan, "break-words")}>
+              {p.nama}
+            </Link>
+            <p className="text-sm text-redup tabular-nums">{p.noHp}</p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <a href={`tel:${p.noHp}`} className={buttonStyles({ variant: "secondary" })}>
+            Telepon
+          </a>
+          {wa && (
+            <a
+              href={linkWa(wa, `Halo ${p.nama}, `)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonStyles({ variant: "secondary" })}
+            >
+              WhatsApp
+            </a>
+          )}
         </div>
       </div>
 
-      <dl className="divide-y divide-garis border-y border-garis">
-        <Baris label="Harga">
-          <span className="font-semibold tabular-nums">{kamar.harga}</span> / bulan
-        </Baris>
-        <Baris label="Fasilitas">{kamar.fasilitas.length > 0 ? kamar.fasilitas.join(", ") : "Belum dicatat"}</Baris>
+      <div className={cn("rounded-[20px] p-4", LATAR_BAYAR[p.bayar.nada])}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm">Bayar bulan ini</p>
+          <Chip nada={p.bayar.nada} className="border border-current">
+            {p.bayar.teks}
+          </Chip>
+        </div>
+        {p.tagihan && (
+          <>
+            <p className="mt-1 font-display text-[28px] leading-9 text-tinta tabular-nums">{p.tagihan.nominal}</p>
+            <p className="text-sm text-tinta">Jatuh tempo {p.tagihan.jatuhTempo}</p>
+          </>
+        )}
+      </div>
+
+      <dl className="grid grid-cols-2 gap-2">
+        {[
+          { label: "Masuk", nilai: p.masuk },
+          { label: "Jatuh tempo", nilai: `Tiap tanggal ${p.hariJatuhTempo}` },
+        ].map((r) => (
+          <div key={r.label} className="rounded-[14px] bg-latar p-3">
+            <dt className="text-[13px] leading-[19px] text-redup">{r.label}</dt>
+            <dd className="text-sm font-semibold">{r.nilai}</dd>
+          </div>
+        ))}
       </dl>
 
-      <section aria-label="Penghuni" className="flex flex-col gap-2">
-        <h3 className="font-display text-lg leading-6">Penghuni</h3>
-        {p ? (
-          <>
-            <dl className="divide-y divide-garis border-y border-garis">
-              <Baris label="Nama">
-                <Link href={`/admin/penghuni/${p.id}`} className={tautan}>
-                  {p.nama}
-                </Link>
-              </Baris>
-              <Baris label="Nomor HP">
-                <a href={`tel:${p.noHp}`} className={tautan}>
-                  {p.noHp}
-                </a>
-              </Baris>
-              <Baris label="Masuk">{p.masuk}</Baris>
-              <Baris label="Jatuh tempo">Tanggal {p.hariJatuhTempo} tiap bulan</Baris>
-              <Baris label="Bayar bulan ini">
-                <span className="flex flex-col items-start gap-1">
-                  <Chip nada={p.bayar.nada}>{p.bayar.teks}</Chip>
-                  {p.tagihan && (
-                    <span className="text-redup">
-                      <span className="tabular-nums">{p.tagihan.nominal}</span> · jatuh tempo {p.tagihan.jatuhTempo}
-                    </span>
-                  )}
-                </span>
-              </Baris>
-            </dl>
-            <Identitas p={p} />
-          </>
+      <Identitas p={p} />
+    </>
+  );
+}
+
+function DetailKamar({ kamar }: { kamar: KamarTampil }) {
+  const p = kamar.penghuni;
+  return (
+    // Layar lebar: kamar dan komplain di kiri, penghuni di kanan.
+    <div className="grid gap-5 md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start md:gap-x-6">
+      <div className="flex flex-col gap-5">
+        <div className={cn("flex items-center justify-between gap-3 rounded-[20px] p-4", KEPALA_STATUS[kamar.status])}>
+          <div>
+            <p className="text-sm">Kamar {kamar.tipe}</p>
+            <p className="font-display text-[28px] leading-9 tabular-nums">{kamar.harga}</p>
+            <p className="text-sm">per bulan</p>
+          </div>
+          <StatusKamarBadge status={kamar.status} className="border border-current" />
+        </div>
+
+        {kamar.fasilitas.length > 0 ? (
+          <ul aria-label="Fasilitas" className="flex flex-wrap gap-1.5">
+            {kamar.fasilitas.map((f) => (
+              <li key={f} className="rounded-full border border-garis px-3 py-1 text-[13px] leading-[19px]">
+                {f}
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="text-sm text-redup">
-            {kamar.status === "TERBOOKING" ? "Kamar sudah dipesan, penghuni belum dicatat." : "Belum ada penghuni."}
-          </p>
+          <p className="text-sm text-redup">Fasilitas belum dicatat.</p>
         )}
-      </section>
+      </div>
+
+      <div className="md:col-start-2 md:row-span-2 md:row-start-1">
+        <section aria-label="Penghuni" className="flex flex-col gap-3">
+          <Judul ikon="orang">Penghuni</Judul>
+          {p ? (
+            <Penghuni p={p} />
+          ) : (
+            <p className="rounded-[20px] border border-dashed border-garis-input p-4 text-center text-sm text-redup">
+              {kamar.status === "TERBOOKING" ? "Kamar sudah dipesan, penghuni belum dicatat." : "Belum ada penghuni."}
+            </p>
+          )}
+        </section>
+      </div>
 
       {kamar.komplain.jumlah > 0 && (
-        <section aria-label="Komplain aktif" className="flex flex-col gap-2">
-          <h3 className="font-display text-lg leading-6 text-danger">{teksKomplain(kamar.komplain.jumlah)}</h3>
-          <ul className="divide-y divide-garis border-y border-garis">
+        <section aria-label="Komplain aktif" className="flex flex-col gap-2 md:col-start-1">
+          <Judul ikon="alat">{teksKomplain(kamar.komplain.jumlah)}</Judul>
+          <ul className="flex flex-col gap-2">
             {kamar.komplain.daftar.map((k) => (
-              <li key={k.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+              <li key={k.id} className="flex items-start justify-between gap-3 rounded-[14px] bg-danger-soft p-3 text-sm">
                 <span className="min-w-0">
                   <Link href={`/admin/komplain/${k.id}`} className={cn(tautan, "break-words")}>
                     {k.judul}
                   </Link>
-                  <span className="block text-redup">Dilaporkan {k.dilaporkan}</span>
+                  <span className="block text-tinta">Dilaporkan {k.dilaporkan}</span>
                 </span>
-                <Chip nada={NADA_KOMPLAIN[k.status]}>{STATUS_KOMPLAIN_LABEL[k.status]}</Chip>
+                <Chip nada={NADA_KOMPLAIN[k.status]} className="border border-current">
+                  {STATUS_KOMPLAIN_LABEL[k.status]}
+                </Chip>
               </li>
             ))}
           </ul>
@@ -218,12 +295,6 @@ function DetailKamar({ kamar, bolehKelolaKamar }: { kamar: KamarTampil; bolehKel
             </Link>
           )}
         </section>
-      )}
-
-      {bolehKelolaKamar && (
-        <Link href={`/admin/kamar/${kamar.slug}`} className={buttonStyles({ variant: "secondary", className: "self-start" })}>
-          Buka halaman kamar
-        </Link>
       )}
     </div>
   );
@@ -246,12 +317,18 @@ export function PapanKamar({ kamar, bolehKelolaKamar }: { kamar: KamarTampil[]; 
         ))}
       </ul>
 
-      <Dialog open={dibuka !== null} onClose={tutup} title={dibuka ? `Kamar ${dibuka.nomor}` : ""}>
-        {dibuka && <DetailKamar kamar={dibuka} bolehKelolaKamar={bolehKelolaKamar} />}
-        <div className="flex justify-end">
+      <Dialog open={dibuka !== null} onClose={tutup} title={dibuka ? `Kamar ${dibuka.nomor}` : ""} lebar="lebar">
+        {dibuka && <DetailKamar kamar={dibuka} />}
+        {/* Tombol menempel di bawah supaya tidak perlu menggulir sampai habis. */}
+        <div className="sticky bottom-0 -mx-4 -mb-4 flex justify-end gap-2 border-t border-garis bg-permukaan px-4 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
           <Button variant="secondary" onClick={tutup}>
             Tutup
           </Button>
+          {bolehKelolaKamar && dibuka && (
+            <Link href={`/admin/kamar/${dibuka.slug}`} className={buttonStyles()}>
+              Buka halaman kamar
+            </Link>
+          )}
         </div>
       </Dialog>
     </>

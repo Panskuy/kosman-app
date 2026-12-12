@@ -20,6 +20,12 @@ const schema = z.object({
     .optional()
     .transform((v) => v || null)
     .refine((v) => v === null || v.length >= 32, "Minimal 32 karakter. Buat dengan: openssl rand -base64 32"),
+  /** Alamat kos untuk peta di landing page. Kosong: peta mencari berdasarkan nama kos. */
+  ALAMAT_KOS: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || null),
   WA_PENGELOLA: z
     .string()
     .trim()

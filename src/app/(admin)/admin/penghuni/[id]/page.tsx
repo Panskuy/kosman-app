@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Bagian({ judul, children }: { judul: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
+    <section className="flex flex-col gap-4 rounded-[20px] border border-garis bg-permukaan p-4 sm:p-6">
       <h2 className="font-display text-xl">{judul}</h2>
       {children}
     </section>
@@ -93,7 +93,7 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="kepala-admin">
         <Link href="/admin/penghuni" className={gayaTautan}>
           Kembali ke daftar penghuni
         </Link>
@@ -117,14 +117,14 @@ export default async function DetailPenghuniPage({ params, searchParams }: Props
       </div>
 
       {disimpan === "1" && (
-        <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
+        <p role="status" className="rounded-[20px] bg-ok-soft p-4 text-sm text-ok">
           Perubahan data disimpan.
         </p>
       )}
 
       {/* Penghuni yang didaftarkan sebelum kolom jenis kelamin ada (CR-02). */}
       {aktif && (!penghuni.jenisKelamin || (penghuni.pasanganNama && !penghuni.pasanganJenisKelamin)) && (
-        <p role="status" className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
+        <p role="status" className="rounded-[20px] bg-warn-soft p-4 text-sm text-warn">
           {!penghuni.jenisKelamin && penghuni.pasanganNama && !penghuni.pasanganJenisKelamin
             ? "Jenis kelamin penghuni ini dan pasangannya belum diisi."
             : !penghuni.jenisKelamin

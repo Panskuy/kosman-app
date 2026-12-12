@@ -1,11 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { Panah } from "@/components/shared/Panah";
 import { PelatKamar } from "@/components/ui/PelatKamar";
 import { formatRupiah } from "@/lib/format";
 
 import { cmKeMeter, formatLuas, TIPE_KAMAR_LABEL } from "../schemas/kamar-schema";
 import type { KamarPublik } from "../server/kamar-queries";
+import { LatarFoto } from "./LatarFoto";
 
 const FASILITAS_TAMPIL = 3;
 
@@ -20,24 +22,21 @@ export function KartuKamar({ kamar: k, tingkatJudul = "h2" }: { kamar: KamarPubl
   const sisa = k.fasilitas.length - FASILITAS_TAMPIL;
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[14px] border border-garis bg-permukaan transition-colors duration-150 hover:border-garis-input has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand">
-      <div className="relative aspect-4/3 bg-foto">
-        {k.foto[0] ? (
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[20px] border border-garis bg-permukaan transition-[translate,border-color] duration-300 hover:-translate-y-1 hover:border-brand has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand">
+      <div className="relative aspect-4/3 overflow-hidden bg-foto">
+        <LatarFoto keterangan={k.foto[0] ? undefined : "Foto belum diunggah"} />
+        {k.foto[0] && (
           <Image
             src={k.foto[0]}
             alt=""
             fill
-            sizes="(min-width: 1024px) 360px, 50vw"
-            className="object-cover"
+            sizes="(min-width: 640px) 440px, 50vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
-        ) : (
-          <span className="absolute inset-0 flex items-center justify-center text-sm text-redup">
-            Foto belum diunggah
-          </span>
         )}
         <PelatKamar nomor={k.nomor} className="absolute top-2 left-2 sm:top-3 sm:left-3" />
         {k.foto.length > 1 && (
-          <span className="absolute right-2 bottom-2 rounded-[6px] sm:right-3 sm:bottom-3 bg-tinta/75 px-2 py-0.5 text-xs font-medium text-white">
+          <span className="absolute right-2 bottom-2 rounded-[6px] bg-tinta/75 px-2 py-0.5 text-xs font-medium text-white sm:right-3 sm:bottom-3">
             {k.foto.length} foto
           </span>
         )}
@@ -69,7 +68,7 @@ export function KartuKamar({ kamar: k, tingkatJudul = "h2" }: { kamar: KamarPubl
         {k.fasilitas.length > 0 && (
           <ul aria-label="Fasilitas" className="hidden flex-wrap gap-1.5 sm:flex">
             {k.fasilitas.slice(0, FASILITAS_TAMPIL).map((f) => (
-              <li key={f} className="rounded-[6px] bg-latar px-2 py-0.5 text-[13px] leading-[19px]">
+              <li key={f} className="rounded-full bg-segmen px-2 py-0.5 text-[13px] leading-[19px]">
                 {f}
               </li>
             ))}
@@ -77,10 +76,15 @@ export function KartuKamar({ kamar: k, tingkatJudul = "h2" }: { kamar: KamarPubl
           </ul>
         )}
 
-        <p className="mt-auto border-t border-garis pt-3">
-          <span className="text-lg font-bold tabular-nums sm:text-xl">{formatRupiah(k.harga)}</span>
-          <span className="text-[13px] text-redup sm:text-sm"> / bulan</span>
-        </p>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-garis-input pt-3">
+          <p>
+            <span className="text-lg font-bold tabular-nums sm:text-xl">{formatRupiah(k.harga)}</span>
+            <span className="text-[13px] text-redup sm:text-sm"> / bulan</span>
+          </p>
+          <span aria-hidden="true" className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft sm:flex">
+            <Panah />
+          </span>
+        </div>
       </div>
     </article>
   );

@@ -5,7 +5,7 @@ export function KeadaanMemuat({ apa, baris = 3 }: { apa: string; baris?: number 
       <span className="sr-only">Memuat {apa}</span>
       <div aria-hidden="true" className="h-8 w-48 rounded-md bg-segmen" />
       {Array.from({ length: baris }, (_, i) => (
-        <div key={i} aria-hidden="true" className="h-20 rounded-[14px] border border-garis bg-permukaan" />
+        <div key={i} aria-hidden="true" className="h-20 rounded-[20px] border border-garis bg-permukaan" />
       ))}
     </div>
   );

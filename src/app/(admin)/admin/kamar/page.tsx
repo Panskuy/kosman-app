@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Kamar" };
 
 type Props = { searchParams: Promise<{ status?: string | string[]; halaman?: string | string[] }> };
 
-const kotak = "rounded-[14px] border border-garis bg-permukaan";
+const kotak = "rounded-[20px] border border-garis bg-permukaan";
 
 function bacaFilter(value: unknown): StatusKamar | undefined {
   return STATUS_KAMAR.find((s) => s === value);
@@ -67,7 +67,7 @@ export default async function KamarPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="kepala-admin flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Kamar</h1>
           <p className="mt-1 text-sm text-redup">

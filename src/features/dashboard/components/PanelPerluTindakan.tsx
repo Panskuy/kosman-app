@@ -22,7 +22,7 @@ export function PanelPerluTindakan({ baris }: { baris: BarisTindakan[] }) {
   const total = baris.reduce((n, b) => n + b.jumlah, 0);
 
   return (
-    <section aria-labelledby="tindakan-judul" className="rounded-[14px] border border-garis bg-permukaan">
+    <section aria-labelledby="tindakan-judul" className="rounded-[20px] border border-garis bg-permukaan">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-garis px-4 py-3.5 sm:px-5">
         <h2 id="tindakan-judul" className="font-display text-lg leading-6">
           Perlu tindakan

@@ -14,7 +14,7 @@ export function DaftarPengingat({ pengingat }: { pengingat: PengingatSaya[] }) {
   return (
     <section aria-label="Pengingat tagihan" className="flex flex-col gap-2">
       {pengingat.map((p) => (
-        <div key={p.id} role="status" className="flex flex-col gap-3 rounded-[14px] bg-warn-soft p-4 text-tinta">
+        <div key={p.id} role="status" className="flex flex-col gap-3 rounded-[20px] bg-warn-soft p-4 text-tinta">
           <div>
             <p className="font-semibold text-warn">{p.judul}</p>
             <p className="mt-1 text-sm">{p.pesan}</p>

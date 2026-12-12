@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Ikon } from "@/components/shared/Ikon";
 import { buttonStyles } from "@/components/ui/Button";
 import { roleHasPermission } from "@/config/permissions";
 import { PanelPerluTindakan } from "@/features/dashboard/components/PanelPerluTindakan";
@@ -58,12 +59,25 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
+      <div className="kepala-admin">
         <h1 className="text-[30px] leading-9">Dashboard Kamar</h1>
-        <p className="mt-1 text-sm text-redup">
-          {labelPeriode(rekap.periode)} · {ringkas.total} kamar · {ringkas.kosong} kosong · {ringkas.terbooking}{" "}
-          terbooking · {ringkas.terisi} terisi
-        </p>
+        <p className="mt-1 text-sm text-redup">Keadaan kos pada {labelPeriode(rekap.periode)}.</p>
+        <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            { label: "Semua kamar", nilai: ringkas.total, ikon: "petak" as const, warna: "bg-brand-soft text-brand" },
+            { label: "Kosong", nilai: ringkas.kosong, ikon: "pintu" as const, warna: "bg-ok-soft text-ok" },
+            { label: "Terbooking", nilai: ringkas.terbooking, ikon: "tanggal" as const, warna: "bg-warn-soft text-warn" },
+            { label: "Terisi", nilai: ringkas.terisi, ikon: "orang" as const, warna: "bg-netral-soft text-netral" },
+          ].map((r) => (
+            <div key={r.label} className="flex items-center gap-3 rounded-[14px] bg-permukaan p-3">
+              <Ikon nama={r.ikon} className={r.warna} />
+              <div>
+                <dt className="text-[13px] leading-[19px] text-redup">{r.label}</dt>
+                <dd className="font-display text-2xl leading-7 tabular-nums">{r.nilai}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
       </div>
 
       <PanelPerluTindakan baris={tindakan} />
@@ -77,7 +91,7 @@ export default async function AdminDashboardPage() {
         </div>
 
         {ringkas.total === 0 ? (
-          <div className="flex flex-col items-start gap-3 rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+          <div className="flex flex-col items-start gap-3 rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
             <p>
               Belum ada kamar yang dicatat. Ubin kamar, status bayar, dan komplain akan muncul di sini setelah kamar
               ditambahkan{bolehTambahKamar ? "." : " oleh pemilik."}

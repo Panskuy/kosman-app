@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Bagian({ judul, keterangan, children }: { judul: string; keterangan?: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6">
+    <section className="flex flex-col gap-4 rounded-[20px] border border-garis bg-permukaan p-4 sm:p-6">
       <div>
         <h2 className="font-display text-xl">{judul}</h2>
         {keterangan && <p className="mt-1 text-sm text-redup">{keterangan}</p>}
@@ -57,7 +57,7 @@ function RingkasanKamar({ kamar }: { kamar: KamarAdmin }) {
   return (
     <aside
       aria-label={`Ringkasan kamar ${kamar.nomor}`}
-      className="flex flex-col gap-5 rounded-[14px] border border-garis bg-permukaan p-4 sm:p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1"
+      className="flex flex-col gap-5 rounded-[20px] border border-garis bg-permukaan p-4 sm:p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1"
     >
       <p>
         <span className="text-2xl font-bold tabular-nums">{formatRupiah(kamar.harga)}</span>
@@ -164,7 +164,7 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="kepala-admin">
         <Link href="/admin/kamar" className={gayaTautan}>
           Kembali ke daftar kamar
         </Link>
@@ -186,13 +186,13 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
       </div>
 
       {baru === "1" && bolehUbah && (
-        <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
+        <p role="status" className="rounded-[20px] bg-ok-soft p-4 text-sm text-ok">
           Kamar {kamar.nomor} tersimpan. Tambahkan foto di bawah agar calon penghuni bisa melihat kamarnya.
         </p>
       )}
 
       {alamatBaru === "1" && (
-        <p role="status" className="rounded-[14px] bg-ok-soft p-4 text-sm text-ok">
+        <p role="status" className="rounded-[20px] bg-ok-soft p-4 text-sm text-ok">
           Perubahan disimpan. Karena nomor kamar berubah, alamat halaman kamar ini sekarang /kamar/{kamar.slug}. Link
           lama yang sudah dibagikan tidak berlaku lagi.
         </p>
@@ -224,7 +224,7 @@ export default async function DetailKamarPage({ params, searchParams }: Props) {
           {bolehHapus && (
             <section
               aria-labelledby="hapus-judul"
-              className="flex flex-col gap-4 rounded-[14px] border border-danger/40 bg-permukaan p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+              className="flex flex-col gap-4 rounded-[20px] border border-danger/40 bg-permukaan p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
             >
               <div>
                 <h2 id="hapus-judul" className="font-display text-xl">

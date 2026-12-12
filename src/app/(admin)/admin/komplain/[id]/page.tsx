@@ -29,7 +29,7 @@ export default async function DetailKomplainAdminPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
+      <div className="kepala-admin flex flex-col gap-2">
         <Link
           href="/admin/komplain"
           className="inline-flex min-h-11 items-center self-start text-sm text-redup hover:text-tinta focus-visible:outline-2 focus-visible:outline-brand"
@@ -45,7 +45,7 @@ export default async function DetailKomplainAdminPage({ params }: Props) {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="flex flex-col gap-6">
-          <dl className="grid gap-4 rounded-[14px] border border-garis bg-permukaan p-5 text-sm sm:grid-cols-2">
+          <dl className="grid gap-4 rounded-[20px] border border-garis bg-permukaan p-5 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-redup">Tempat</dt>
               <dd className="mt-0.5">
@@ -76,7 +76,7 @@ export default async function DetailKomplainAdminPage({ params }: Props) {
 
         <section
           aria-labelledby="status-judul"
-          className="flex flex-col gap-4 rounded-[14px] border border-garis bg-permukaan p-5"
+          className="flex flex-col gap-4 rounded-[20px] border border-garis bg-permukaan p-5"
         >
           <h2 id="status-judul" className="font-display text-xl">
             Status penanganan

@@ -90,7 +90,7 @@ export function DaftarTransaksi({
 
   return (
     <>
-      <div className="hidden overflow-hidden rounded-[14px] border border-garis bg-permukaan md:block">
+      <div className="hidden overflow-hidden rounded-[20px] border border-garis bg-permukaan md:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-garis bg-latar text-redup">
             <tr>
@@ -129,7 +129,7 @@ export function DaftarTransaksi({
 
       <ul className="flex flex-col gap-3 md:hidden">
         {transaksi.map((t) => (
-          <li key={t.id} className="flex flex-col gap-2 rounded-[14px] border border-garis bg-permukaan p-4">
+          <li key={t.id} className="flex flex-col gap-2 rounded-[20px] border border-garis bg-permukaan p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <Uraian t={t} />

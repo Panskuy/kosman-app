@@ -157,7 +157,7 @@ Aturan:
 
 **Garis:** 1 px `garis` untuk kartu dan pembatas baris; 1 px `garis-input` untuk input; 2 px `danger` untuk ubin kamar yang punya komplain aktif.
 
-**Elevasi:** semua permukaan rata, tanpa bayangan. Bayangan hanya untuk dialog dan menu yang melayang di atas konten, sebagai penanda lapisan.
+**Elevasi:** semua permukaan rata, tanpa bayangan. Bayangan hanya untuk dialog dan menu yang melayang di atas konten, sebagai penanda lapisan. Pengecualian: kertas di mading landing page memakai bayangan geser tanpa kabur, supaya terbaca sebagai kertas tempel.
 
 **Breakpoint (mobile-first):**
 
@@ -166,6 +166,10 @@ Aturan:
 | Di bawah 640 | Satu kolom, kecuali kartu kamar publik dua kolom. Penghuni memakai navigasi bawah |
 | 640 ke atas (`sm`) | Kartu kamar publik tetap dua kolom, isi kartu lebih lega |
 | 1024 ke atas (`lg`) | Admin menampilkan sidebar tetap; kartu kamar publik tiga kolom; lebar konten publik maksimal 1120 |
+
+---
+
+**Landing page** memakai bentuk yang lebih bebas (lingkaran, lengkung, jendela, label gantung, layar HP, kertas tempel) beserta gambar SVG sebaris, supaya tiap bagian punya bentuk sendiri. Latarnya bermotif kos samar (kunci, pintu, pelat, tetes keran) dengan pita `segmen` bertepi gelombang yang berselang-seling. Aturan radius di atas tetap berlaku di halaman lain.
 
 ---
 
@@ -275,16 +279,23 @@ Wadah `segmen` radius 10 dan padding 4. Opsi aktif memakai latar `permukaan` dan
 
 | Area | Bentuk |
 |---|---|
-| Publik | Header: nama kos "Zanjabila Kos" (Fraunces, `brand`) dan tautan "Masuk". Di halaman detail: "Kembali" di kiri. |
+| Publik | Header: nama kos "Zanjabila Kos" (Fraunces, `brand`) dan tautan "Masuk". Di halaman detail: "Kembali" di kiri. Header menempel di atas layar: di posisi paling atas berlatar `brand` dengan teks putih (menyatu dengan kepala halaman), setelah digulir kembali ke `permukaan`. |
 | Penghuni (HP) | Navigasi bawah tetap dengan empat tab: Beranda, Tagihan, Komplain, Profil. Tab aktif: teks `brand` 700 dan garis 3 px di bawahnya. |
-| Penghuni (desktop) | Tab yang sama di header atas. |
-| Admin | Sidebar `permukaan` dengan grup Operasional, Keuangan, Pengaturan sesuai `MENU_ADMIN` di `src/config/navigation.ts`. Menu aktif: latar `segmen`, teks `brand` 700. Di bawah `lg`: header dengan tombol menu. |
+| Penghuni (desktop) | Tab yang sama di header atas. Header penghuni, seperti header publik, berlatar `brand` di posisi paling atas dan `permukaan` setelah digulir. |
+| Login | Seluruh layar berlatar `brand`: judul dan tiga pintu (pintu tengah terbuka) di kiri, kartu form di kanan. Di HP berurutan: judul, form, pintu. |
+| Admin | Sidebar `brand` dengan teks putih dan ikon per menu; grup Operasional, Keuangan, Pengaturan sesuai `MENU_ADMIN` di `src/config/navigation.ts`. Menu aktif: pil `permukaan`, teks `brand` 700. Di bawah `lg`: header `brand` dengan tombol menu. Kepala halaman memakai `.kepala-admin` (dipisah garis putus-putus dari isi, tanpa bidang warna). Kartu radius 20. Tanpa animasi. |
+
+**Kepala halaman penghuni:** setiap halaman `/penghuni` dibuka dengan bidang `brand` selebar layar (komponen `HalamanPenghuni`), senada dengan halaman publik: judul, keterangan, tautan kembali, dan pelat kamar atau tombol utama. Kartu pertama menumpang di tepi bawahnya. Motif latar dan bentuk hias landing page tidak dipakai di sini.
 
 Menu yang halamannya belum dibangun tidak boleh mengarah ke halaman kosong. Sembunyikan menu itu, atau tampilkan sebagai teks nonaktif "Segera hadir" yang tidak bisa diklik.
 
 Tidak ada logo gambar. Nama kos ditulis sebagai teks sampai pemilik memberi logo resmi.
 
 ### 6.9 Kartu tagihan (beranda penghuni)
+
+- **Lunas** ditandai cap bergaris ganda seperti di kuitansi, sebagai pengganti chip.
+- Bingkai foto kamar yang kosong atau gagal dimuat menampilkan gambar pintu (`LatarFoto`).
+- Detail kamar kosong di HP punya bar harga dan tombol pesan yang menempel di bawah.
 
 - **Isi:** judul "Tagihan Desember" dan chip status, nominal (`nominal-besar`), "Jatuh tempo [tanggal]", lalu tombol utama "Unggah bukti bayar".
 - **Menunggu verifikasi:** tombol diganti teks "Bukti sudah dikirim, menunggu pemeriksaan pemilik."
@@ -308,7 +319,8 @@ Layar bertanda ✔ sudah digambar di Figma Opsi A. Layar lain dibuat dengan komp
 
 | Area | Layar | Isi utama | Figma |
 |---|---|---|---|
-| Publik | Daftar kamar | Judul jumlah kamar kosong, filter tipe, kartu kamar kosong, kamar lainnya | ✔ |
+| Publik | Landing (`/`) | Kamar kosong, cara memesan, ringkasan layanan penghuni | |
+| | Daftar kamar | Judul jumlah kamar kosong, filter tipe, kartu kamar kosong, kamar lainnya | ✔ |
 | | Detail kamar + tombol WhatsApp | Foto, pelat besar, harga, fasilitas, tombol "Pesan lewat WhatsApp" (CR-01; Figma masih menggambar form booking dan unggah DP) | ✔ |
 | Akun | Masuk | Email dan kata sandi, pesan galat yang jelas | |
 | Penghuni | Beranda | Kartu tagihan, pengumuman terbaru, komplain saya, navigasi bawah | ✔ |
@@ -370,8 +382,14 @@ Sesuai MOTION 2:
 | Transisi warna hover dan tekan | 150 ms | Memberi tahu elemen bisa ditekan |
 | Dialog dan menu muncul (fade + geser 4 px) | 150 sampai 200 ms | Menunjukkan lapisan baru |
 | Pesan berhasil masuk dan keluar | 200 ms | Memberi tahu aksi selesai |
+| Seksi halaman masuk berurutan (fade + naik 36 px + membesar dari 96%), sekali per halaman, tidak di admin | 650 ms, jeda 120 ms | Menuntun mata dari judul ke isi |
+| Foto kartu kamar membesar 5% saat hover | 300 ms | Memberi tahu kartu bisa diklik |
+| Pintu 404 terbuka dan gembok 403 bergoyang, sekali | 700 sampai 900 ms | Menggambarkan penyebab halaman tidak bisa dibuka |
+| Landing: pintu hero naik bergantian dan teks masuk dari kiri | 800 sampai 900 ms | Memberi kesan pertama yang hidup |
+| Landing: pintu hero berayun saat disorot | 500 ms | Mengajak penasaran isi kamar |
+| Landing: bagian di bawah hero muncul mengikuti guliran | mengikuti gulir | Menuntun pembacaan dari atas ke bawah |
 
-- **Tidak boleh:** animasi berulang, efek muncul saat menggulir, parallax, atau efek melayang.
+- **Tidak boleh:** animasi berulang, parallax, atau efek melayang. Efek muncul saat menggulir hanya di landing page.
 - **`prefers-reduced-motion: reduce`:** semua transisi dimatikan, kecuali perubahan warna instan.
 
 ---
@@ -394,7 +412,7 @@ Sesuai MOTION 2:
 | Gradien, glow, glassmorphism | Bukan bagian identitas jahe dan krem; hanya menambah gaya tanpa fungsi |
 | Bayangan di kartu | Semua permukaan rata; bayangan hanya untuk lapisan melayang |
 | Bentuk pil di tombol, input, kartu | Pil khusus pelat nomor kamar |
-| Ikon dari pustaka bawaan sebagai dekorasi | Label teks sudah cukup. Jika nanti ikon dibutuhkan, set ikon dipilih sengaja, dicatat di sini, dan hanya untuk aksi yang jelas (unggah, kembali, tutup) |
+| Ikon dari pustaka bawaan sebagai dekorasi | Label teks sudah cukup. Ikon hanya untuk aksi yang jelas (unggah, kembali, tutup), digambar sebagai SVG sebaris. Saat ini: kembali, unggah foto, dan panah "bisa dibuka" pada daftar |
 | Statistik, testimoni, atau angka contoh di halaman publik | Tidak ada data asli; melanggar prinsip data jujur |
 | Ilustrasi stok | Foto kamar asli lebih berguna untuk calon penghuni |
 | Mode gelap | Tidak ada kebutuhan di charter. Jika ditambah nanti, kedua mode harus diperiksa kontrasnya |

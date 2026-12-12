@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PindahBulan } from "@/components/shared/PindahBulan";
 import { buttonStyles } from "@/components/ui/Button";
 import { roleHasPermission } from "@/config/permissions";
 import { DaftarStatusTagihan } from "@/features/pembayaran/components/DaftarStatusTagihan";
@@ -44,8 +45,6 @@ function keTampilan(p: ItemAntrean): ItemAntreanTampil {
   };
 }
 
-const tautanPeriode =
-  "inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 export default async function PembayaranPage({ searchParams }: Props) {
   const session = await requirePermission({ tagihan: ["read-all"] });
@@ -74,7 +73,7 @@ export default async function PembayaranPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="kepala-admin flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-9">Pembayaran</h1>
           <p className="mt-1 text-sm text-redup">
@@ -105,18 +104,14 @@ export default async function PembayaranPage({ searchParams }: Props) {
               </p>
             )}
           </div>
-          <nav aria-label="Pilih bulan" className="flex flex-wrap gap-x-5">
-            <Link href={`/admin/pembayaran?periode=${kunciPeriode(sebelum)}`} className={tautanPeriode}>
-              Sebelumnya: {labelPeriode(sebelum)}
-            </Link>
-            <Link href={`/admin/pembayaran?periode=${kunciPeriode(sesudah)}`} className={tautanPeriode}>
-              Berikutnya: {labelPeriode(sesudah)}
-            </Link>
-          </nav>
+          <PindahBulan
+            sebelum={{ href: `/admin/pembayaran?periode=${kunciPeriode(sebelum)}`, label: labelPeriode(sebelum) }}
+            sesudah={{ href: `/admin/pembayaran?periode=${kunciPeriode(sesudah)}`, label: labelPeriode(sesudah) }}
+          />
         </div>
 
         {status.belumDitagih > 0 && (
-          <p className="rounded-[14px] bg-warn-soft p-4 text-sm text-warn">
+          <p className="rounded-[20px] bg-warn-soft p-4 text-sm text-warn">
             {status.belumDitagih} penghuni aktif belum punya tagihan {label}.
             {!bolehTerbitkan && " Tagihan diterbitkan oleh pemilik."}
             {bolehTerbitkan &&
@@ -132,7 +127,7 @@ export default async function PembayaranPage({ searchParams }: Props) {
         )}
 
         {status.tagihan.length === 0 ? (
-          <p className="rounded-[14px] border border-garis bg-permukaan p-4 text-sm">
+          <p className="rounded-[20px] border border-garis bg-permukaan p-4 text-sm">
             Belum ada tagihan {label}.
             {status.belumDitagih === 0 && " Tidak ada penghuni aktif yang perlu ditagih untuk bulan ini."}
           </p>
