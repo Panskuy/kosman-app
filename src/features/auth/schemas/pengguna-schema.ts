@@ -43,3 +43,16 @@ export const gantiPasswordSchema = z
   .refine((v) => v.passwordBaru !== v.passwordLama, { path: ["passwordBaru"], message: "Password baru harus berbeda dari yang lama" });
 
 export type BuatAkunInput = z.infer<typeof buatAkunSchema>;
+
+/** Ubah nama dan email akun mana pun (hanya Pemilik). */
+export const ubahAkunSchema = z.object({
+  userId: userIdSchema,
+  name: z.string().trim().min(2, "Nama minimal 2 karakter").max(100, "Nama maksimal 100 karakter"),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email wajib diisi")
+    .max(254, "Email terlalu panjang")
+    .toLowerCase()
+    .pipe(z.email("Format email tidak valid")),
+});

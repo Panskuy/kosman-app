@@ -16,6 +16,7 @@ import {
   buatAkunSchema,
   ROLE_DAPAT_DIBUAT,
   resetPasswordSchema,
+  ubahAkunSchema,
   userIdSchema,
 } from "../schemas/pengguna-schema";
 import { buatAkunLogin, kodeErrorAuth } from "./akun";
@@ -132,4 +133,41 @@ export async function ubahStatusAkun(
   revalidatePath(PATH_DAFTAR);
   const pesan = aksi.data === "nonaktifkan" ? "dinonaktifkan" : "diaktifkan kembali";
   return { ok: true, data: undefined, message: `Akun ${target.name} ${pesan}.` };
+}
+
+/**
+ * Ubah nama dan email akun mana pun, termasuk akun Pemilik dan akun sendiri.
+ * Role dan password tidak berubah di sini. Sesi dibiarkan, jadi yang sedang login tetap login.
+ */
+export async function ubahAkun(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePermission({ user: ["update"] });
+
+  const parsed = ubahAkunSchema.safeParse({
+    userId: formData.get("userId"),
+    name: formData.get("name"),
+    email: formData.get("email"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Periksa kembali isian form.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+  const { userId, name, email } = parsed.data;
+
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+  if (!target) return { ok: false, error: "Akun tidak ditemukan." };
+
+  const dipakai = await prisma.user.findFirst({ where: { email, NOT: { id: userId } }, select: { id: true } });
+  if (dipakai) {
+    return { ok: false, error: "Email sudah dipakai akun lain.", fieldErrors: { email: ["Email sudah dipakai akun lain"] } };
+  }
+
+  try {
+    await prisma.user.update({ where: { id: userId }, data: { name, email } });
+  } catch (error) {
+    log.error("ubahAkun gagal", error, { targetId: userId });
+    return { ok: false, error: "Gagal menyimpan perubahan. Coba lagi." };
+  }
+
+  revalidatePath(PATH_DAFTAR);
+  revalidatePath("/admin/penghuni");
+  return { ok: true, data: undefined, message: `Data akun ${name} berhasil diubah.` };
 }

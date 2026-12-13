@@ -18,9 +18,14 @@ function bolehDiubah(user: PenggunaRingkas, currentUserId: string) {
 }
 
 function Aksi({ user, currentUserId, size }: { user: PenggunaRingkas; currentUserId: string; size: "md" | "sm" }) {
-  if (user.id === currentUserId) return <span className="text-sm text-redup">Akun Anda</span>;
-  if (!bolehDiubah(user, currentUserId)) return null;
-  return <AksiPengguna user={user} size={size} />;
+  // Pemilik boleh mengubah nama/email siapa pun. Reset password dan nonaktifkan hanya untuk Penjaga/Penghuni lain.
+  const penuh = bolehDiubah(user, currentUserId);
+  return (
+    <div className="flex flex-col gap-2">
+      {user.id === currentUserId && <span className="text-sm text-redup">Akun Anda</span>}
+      <AksiPengguna user={user} size={size} hanyaUbah={!penuh} akunSendiri={user.id === currentUserId} />
+    </div>
+  );
 }
 
 function labelRole(role: string | null) {
