@@ -30,9 +30,11 @@ async function seedPemilik() {
     return;
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  // Cari lewat role, bukan email: email Pemilik bisa diganti dari aplikasi, dan seed ulang
+  // tidak boleh membuat Pemilik kedua.
+  const existing = await prisma.user.findFirst({ where: { role: "pemilik" }, select: { email: true } });
   if (existing) {
-    console.log(`✓ Akun Pemilik sudah ada: ${email}`);
+    console.log(`✓ Akun Pemilik sudah ada: ${existing.email}`);
     return;
   }
 

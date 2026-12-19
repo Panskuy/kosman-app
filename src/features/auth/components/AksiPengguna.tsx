@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
 import { InfoLoginSalin } from "@/components/shared/InfoLoginSalin";
 import { PasswordBaruField } from "@/components/shared/PasswordBaruField";
@@ -135,7 +135,17 @@ function DialogUbahAkun({ user, onClose }: Props & { onClose: () => void }) {
   }
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-5">
+    <form
+      // onSubmit + startTransition (bukan action=): React 19 mengosongkan form setelah action,
+      // sehingga isian hilang saat simpan gagal. Sama seperti FormPenghuni.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => formAction(fd));
+      }}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       {state && !state.ok && (
         <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {state.error}

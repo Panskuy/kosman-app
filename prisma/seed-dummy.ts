@@ -10,6 +10,23 @@ import { slugKamar } from "@/features/kamar/slug";
 
 const PASSWORD = "Dummy12345!";
 
+// Pengaman: data dummy hanya boleh masuk ke database di komputer sendiri.
+function pastikanDatabaseLokal() {
+  const url = process.env.DATABASE_URL ?? "";
+  let host = "";
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    // URL tidak terbaca: perlakukan sebagai tidak aman
+  }
+  const lokal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
+  if (process.env.NODE_ENV === "production" || !lokal) {
+    console.error(`✗ Ditolak: seed dummy hanya untuk database lokal (host sekarang: "${host || "tidak terbaca"}").`);
+    process.exit(1);
+  }
+}
+pastikanDatabaseLokal();
+
 async function user(name: string, email: string, role: "pemilik" | "penjaga" | "penghuni") {
   const ada = await prisma.user.findUnique({ where: { email } });
   if (ada) return ada;
