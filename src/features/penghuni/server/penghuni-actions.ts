@@ -19,6 +19,7 @@ import type { ActionResult } from "@/types/action-result";
 
 import {
   dataPenghuniSchema,
+  errorKontakDarurat,
   FORMAT_IDENTITAS,
   hariJatuhTempoDari,
   keluarkanSchema,
@@ -30,6 +31,7 @@ import {
 
 const GAGAL_VALIDASI = "Periksa kembali isian form.";
 const KAMAR_TIDAK_TERSEDIA = "Kamar sudah ditempati atau tidak tersedia. Pilih kamar lain.";
+const SUDAH_BERUBAH = "Data sudah diubah orang lain. Muat ulang halaman lalu coba lagi.";
 
 /** Error yang sengaja dilempar dari dalam transaksi agar transaksi dibatalkan. */
 class Gagal extends Error {}
@@ -102,7 +104,7 @@ function pesanError(error: unknown, konteks: string): string {
   if (error instanceof Gagal) return error.message;
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     // unique kamarId / userId: didahului proses lain di saat bersamaan
-    return "Data sudah diubah orang lain. Muat ulang halaman lalu coba lagi.";
+    return SUDAH_BERUBAH;
   }
   log.error(konteks, error);
   return "Gagal menyimpan. Coba lagi.";
@@ -151,6 +153,9 @@ export async function tambahPenghuni(
     };
   }
   const { name, email, password, kamarId, tanggalMasuk, ...data } = parsed.data;
+
+  const errorKontak = errorKontakDarurat({ nama: name, ...data });
+  if (errorKontak) return { ok: false, error: GAGAL_VALIDASI, fieldErrors: errorKontak };
 
   // Cek awal agar akun tidak dibuat untuk kamar yang sudah terisi. Penentu tetap tempatiKamar di transaksi.
   const kamar = await prisma.kamar.findFirst({
@@ -246,7 +251,13 @@ export async function ubahPenghuni(_prev: ActionResult | null, formData: FormDat
 
   const lama = await prisma.penghuni.findUnique({
     where: { id: penghuniId.data },
-    select: { id: true, fotoIdentitasPath: true, pasanganFotoIdentitasPath: true, tanggalKeluar: true },
+    select: {
+      id: true,
+      fotoIdentitasPath: true,
+      pasanganFotoIdentitasPath: true,
+      tanggalKeluar: true,
+      user: { select: { name: true } },
+    },
   });
   if (!lama) return { ok: false, error: "Data penghuni tidak ditemukan." };
   const ktpPasanganLama = lama.pasanganFotoIdentitasPath ?? null;
@@ -255,6 +266,8 @@ export async function ubahPenghuni(_prev: ActionResult | null, formData: FormDat
   if (lama.tanggalKeluar && tanggalMasuk > lama.tanggalKeluar) {
     return { ok: false, error: GAGAL_VALIDASI, fieldErrors: { tanggalMasuk: ["Tanggal masuk setelah tanggal keluar"] } };
   }
+  const errorKontak = errorKontakDarurat({ nama: lama.user.name, ...data });
+  if (errorKontak) return { ok: false, error: GAGAL_VALIDASI, fieldErrors: errorKontak };
   // KTP pasangan boleh dikosongkan saat mengubah hanya jika sudah pernah diunggah.
   if (pasangan.data.ada && !uploadPasangan && !ktpPasanganLama) {
     return { ok: false, error: GAGAL_VALIDASI, fieldErrors: { fotoPasangan: ["Unggah KTP pasangan."] } };
@@ -317,7 +330,12 @@ export async function pindahKamar(_prev: ActionResult | null, formData: FormData
       if (penghuni.kamarId === kamarIdBaru) throw new Gagal("Itu kamar yang sekarang ditempati.");
 
       await tempatiKamar(tx, kamarIdBaru);
-      await tx.penghuni.update({ where: { id: penghuniId }, data: { kamarId: kamarIdBaru } });
+      // Syarat kamarId lama dan belum keluar: batal jika penghuni dipindahkan/dikeluarkan proses lain sejak dibaca.
+      const { count } = await tx.penghuni.updateMany({
+        where: { id: penghuniId, kamarId: penghuni.kamarId, tanggalKeluar: null },
+        data: { kamarId: kamarIdBaru },
+      });
+      if (count !== 1) throw new Gagal(SUDAH_BERUBAH);
       await kosongkanKamar(tx, penghuni.kamarId);
     });
   } catch (error) {
@@ -349,7 +367,12 @@ export async function keluarkanPenghuni(_prev: ActionResult | null, formData: Fo
       if (!penghuni || penghuni.tanggalKeluar) throw new Gagal("Penghuni sudah tercatat keluar.");
       if (tanggalKeluar < penghuni.tanggalMasuk) throw new Gagal("Tanggal keluar sebelum tanggal masuk.");
 
-      await tx.penghuni.update({ where: { id: penghuniId }, data: { tanggalKeluar, kamarId: null } });
+      // Syarat yang sama dengan pindahKamar, agar kamar yang dikosongkan pasti kamar terakhirnya.
+      const { count } = await tx.penghuni.updateMany({
+        where: { id: penghuniId, kamarId: penghuni.kamarId, tanggalKeluar: null },
+        data: { tanggalKeluar, kamarId: null },
+      });
+      if (count !== 1) throw new Gagal(SUDAH_BERUBAH);
       if (penghuni.kamarId) await kosongkanKamar(tx, penghuni.kamarId);
     });
   } catch (error) {
@@ -383,7 +406,9 @@ export async function hapusPenghuni(_prev: ActionResult | null, formData: FormDa
       if (penghuni._count.tagihan > 0) {
         throw new Gagal("Penghuni ini sudah punya tagihan, jadi tidak bisa dihapus. Gunakan Keluarkan penghuni.");
       }
-      await tx.penghuni.delete({ where: { id: penghuniId.data } });
+      // Batal jika penghuni dipindahkan proses lain sejak dibaca; kamar barunya akan tertinggal Terisi.
+      const { count } = await tx.penghuni.deleteMany({ where: { id: penghuniId.data, kamarId: penghuni.kamarId } });
+      if (count !== 1) throw new Gagal(SUDAH_BERUBAH);
       if (penghuni.kamarId) await kosongkanKamar(tx, penghuni.kamarId);
       return [penghuni.fotoIdentitasPath, penghuni.pasanganFotoIdentitasPath];
     });

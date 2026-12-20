@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const tx = {
   kamar: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
-  penghuni: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn(), delete: vi.fn() },
+  penghuni: { findUnique: vi.fn(), updateMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
 };
 const prismaMock = {
   $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -52,6 +52,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   simpanFile.mockReset(); // antrean mockResolvedValueOnce tidak ikut dibersihkan clearAllMocks
   requirePermission.mockResolvedValue({ user: { id: "pemilik-1" }, role: "pemilik" });
+  tx.penghuni.findUnique.mockReset();
+  tx.penghuni.updateMany.mockResolvedValue({ count: 1 });
+  tx.penghuni.deleteMany.mockResolvedValue({ count: 1 });
   hapusFile.mockResolvedValue(undefined);
   buatAkunLogin.mockResolvedValue({ ok: true, id: "u1" });
   prismaMock.kamar.findFirst.mockResolvedValue({ id: "k1" });
@@ -70,11 +73,36 @@ describe("ubahStatusKamar", () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
-  it("tidak bisa KOSONG selama kamar masih punya penghuni", async () => {
+  // CR-001: kamar A001 yang berpenghuni sempat berstatus Terbooking.
+  it.each([
+    ["TERISI", "KOSONG"],
+    ["TERISI", "TERBOOKING"],
+    ["TERBOOKING", "KOSONG"],
+  ])("kamar yang masih punya penghuni tidak bisa diubah dari %s ke %s", async (lama, baru) => {
     tx.penghuni.findUnique.mockResolvedValue({ id: "p1" });
-    const r = await ubah("TERISI", "KOSONG");
-    expect(r.ok).toBe(false);
-    expect(tx.kamar.updateMany).not.toHaveBeenCalled();
+    tx.kamar.updateMany.mockResolvedValue({ count: 1 });
+    const r = await ubah(lama, baru);
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("masih tercatat punya penghuni") });
+    // transaksi berakhir dengan error, jadi database membatalkan perubahan statusnya
+    await expect(prismaMock.$transaction.mock.results[0].value).rejects.toThrow();
+  });
+
+  it("penghuni dicek setelah kamar dikunci, agar penghuni tidak bisa masuk di antara keduanya", async () => {
+    tx.kamar.updateMany.mockResolvedValue({ count: 1 });
+    expect((await ubah("TERISI", "TERBOOKING")).ok).toBe(true);
+    expect(tx.kamar.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.penghuni.findUnique.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("status yang telanjur salah pada kamar berpenghuni bisa dikembalikan ke TERISI", async () => {
+    tx.penghuni.findUnique.mockResolvedValue({ id: "p1" });
+    tx.kamar.updateMany.mockResolvedValue({ count: 1 });
+    expect((await ubah("TERBOOKING", "TERISI")).ok).toBe(true);
+    expect(tx.kamar.updateMany).toHaveBeenCalledWith({
+      where: { id: "k1", status: "TERBOOKING" },
+      data: { status: "TERISI" },
+    });
   });
 
   it("ditolak jika status sudah diubah orang lain (cegah bentrok)", async () => {
@@ -169,6 +197,19 @@ describe("tambahPenghuni: akun dan data hunian dibuat sekaligus", () => {
     },
   );
 
+  // CR-002: kontak darurat harus orang lain.
+  it.each([
+    ["nomor HP sama", { kontakDaruratHp: "081234567890" }, "kontakDaruratHp"],
+    ["nomor HP sama dengan format lain", { kontakDaruratHp: "+62 812-3456-7890" }, "kontakDaruratHp"],
+    ["nama sama", { kontakDaruratNama: "Budi Santoso" }, "kontakDaruratNama"],
+    ["nama sama, beda huruf besar dan spasi", { kontakDaruratNama: " budi   SANTOSO " }, "kontakDaruratNama"],
+  ])("kontak darurat dengan %s seperti penghuni ditolak sebelum akun dibuat", async (_nama, isian, field) => {
+    const r = await tambahPenghuni(null, formPenghuni(isian));
+    expect(r).toMatchObject({ ok: false, fieldErrors: { [field]: [expect.stringContaining("penghuni sendiri")] } });
+    expect(buatAkunLogin).not.toHaveBeenCalled();
+    expect(simpanFile).not.toHaveBeenCalled();
+  });
+
   it("tanpa foto identitas ditolak", async () => {
     const r = await tambahPenghuni(null, formPenghuni({ fotoIdentitas: new File([], "") }));
     expect(r).toMatchObject({ ok: false, fieldErrors: { fotoIdentitas: expect.any(Array) } });
@@ -241,7 +282,10 @@ describe("pindahKamar", () => {
 
     const r = await pindahKamar(null, form({ penghuniId: "p1", kamarIdBaru: "baru" }));
     expect(r.ok).toBe(true);
-    expect(tx.penghuni.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { kamarId: "baru" } });
+    expect(tx.penghuni.updateMany).toHaveBeenCalledWith({
+      where: { id: "p1", kamarId: "lama", tanggalKeluar: null },
+      data: { kamarId: "baru" },
+    });
     expect(tx.kamar.update).toHaveBeenCalledWith({ where: { id: "lama" }, data: { status: "KOSONG" } });
   });
 
@@ -251,8 +295,20 @@ describe("pindahKamar", () => {
 
     const r = await pindahKamar(null, form({ penghuniId: "p1", kamarIdBaru: "baru" }));
     expect(r.ok).toBe(false);
-    expect(tx.penghuni.update).not.toHaveBeenCalled();
+    expect(tx.penghuni.updateMany).not.toHaveBeenCalled();
     expect(tx.kamar.update).not.toHaveBeenCalled();
+  });
+
+  it("dibatalkan jika penghuni dikeluarkan/dipindahkan di saat bersamaan", async () => {
+    tx.penghuni.findUnique.mockResolvedValue({ kamarId: "lama", tanggalKeluar: null });
+    tx.kamar.updateMany.mockResolvedValue({ count: 1 });
+    tx.penghuni.updateMany.mockResolvedValue({ count: 0 });
+
+    const r = await pindahKamar(null, form({ penghuniId: "p1", kamarIdBaru: "baru" }));
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("diubah orang lain") });
+    expect(tx.kamar.update).not.toHaveBeenCalled();
+    // transaksi berakhir dengan error, jadi kamar baru batal menjadi Terisi
+    await expect(prismaMock.$transaction.mock.results[0].value).rejects.toThrow();
   });
 
   it("penghuni yang sudah keluar tidak bisa dipindah", async () => {
@@ -268,8 +324,8 @@ describe("keluarkanPenghuni", () => {
     tx.penghuni.findUnique.mockResolvedValue({ kamarId: "k1", tanggalMasuk: masuk, tanggalKeluar: null });
     const r = await keluarkanPenghuni(null, form({ penghuniId: "p1", tanggalKeluar: "2026-12-09" }));
     expect(r.ok).toBe(true);
-    expect(tx.penghuni.update).toHaveBeenCalledWith({
-      where: { id: "p1" },
+    expect(tx.penghuni.updateMany).toHaveBeenCalledWith({
+      where: { id: "p1", kamarId: "k1", tanggalKeluar: null },
       data: { tanggalKeluar: new Date("2026-12-09T00:00:00Z"), kamarId: null },
     });
     expect(tx.kamar.update).toHaveBeenCalledWith({ where: { id: "k1" }, data: { status: "KOSONG" } });
@@ -279,7 +335,15 @@ describe("keluarkanPenghuni", () => {
     tx.penghuni.findUnique.mockResolvedValue({ kamarId: "k1", tanggalMasuk: masuk, tanggalKeluar: null });
     const r = await keluarkanPenghuni(null, form({ penghuniId: "p1", tanggalKeluar: "2026-05-31" }));
     expect(r.ok).toBe(false);
-    expect(tx.penghuni.update).not.toHaveBeenCalled();
+    expect(tx.penghuni.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("dibatalkan jika penghuni dipindahkan di saat bersamaan", async () => {
+    tx.penghuni.findUnique.mockResolvedValue({ kamarId: "k1", tanggalMasuk: masuk, tanggalKeluar: null });
+    tx.penghuni.updateMany.mockResolvedValue({ count: 0 });
+    const r = await keluarkanPenghuni(null, form({ penghuniId: "p1", tanggalKeluar: "2026-12-09" }));
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("diubah orang lain") });
+    expect(tx.kamar.update).not.toHaveBeenCalled();
   });
 
   it("tidak bisa dikeluarkan dua kali", async () => {
@@ -359,7 +423,7 @@ describe("tambahPenghuni dengan pasangan", () => {
   });
 });
 
-describe("ubahPenghuni: data pasangan", () => {
+describe("ubahPenghuni: data pasangan dan kontak darurat", () => {
   const formUbah = (tambahan: Record<string, string | File> = {}) => {
     const fd = formPenghuni(tambahan);
     fd.delete("fotoIdentitas");
@@ -372,7 +436,20 @@ describe("ubahPenghuni: data pasangan", () => {
       fotoIdentitasPath: "privat/identitas/ktp1.png",
       pasanganFotoIdentitasPath: ktpPasangan,
       tanggalKeluar: null,
+      user: { name: "Budi Santoso" },
     });
+
+  // CR-002. Nama penghuni tidak ada di form ubah, jadi dibandingkan dengan nama akunnya di database.
+  it.each([
+    ["nomor HP", { kontakDaruratHp: "081234567890" }, "kontakDaruratHp"],
+    ["nama", { kontakDaruratNama: "budi santoso" }, "kontakDaruratNama"],
+  ])("kontak darurat dengan %s penghuni sendiri ditolak", async (_nama, isian, field) => {
+    lama(null);
+    const r = await ubahPenghuni(null, formUbah(isian));
+    expect(r).toMatchObject({ ok: false, fieldErrors: { [field]: [expect.stringContaining("penghuni sendiri")] } });
+    expect(prismaMock.penghuni.update).not.toHaveBeenCalled();
+    expect(simpanFile).not.toHaveBeenCalled();
+  });
 
   it("centang dilepas: data pasangan dikosongkan dan KTP-nya dihapus", async () => {
     lama("privat/identitas/ktp2.png");
@@ -427,5 +504,20 @@ describe("hapusPenghuni", () => {
     await expect(hapusPenghuni(null, form({ penghuniId: "p1" }))).rejects.toThrow("REDIRECT /admin/penghuni");
     expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp1.png");
     expect(hapusFile).toHaveBeenCalledWith("privat/identitas/ktp2.png");
+  });
+
+  it("dibatalkan jika penghuni dipindahkan di saat bersamaan, file KTP tidak ikut terhapus", async () => {
+    tx.penghuni.findUnique.mockResolvedValue({
+      kamarId: "k1",
+      fotoIdentitasPath: "privat/identitas/ktp1.png",
+      pasanganFotoIdentitasPath: null,
+      _count: { tagihan: 0 },
+    });
+    tx.penghuni.deleteMany.mockResolvedValue({ count: 0 });
+    const r = await hapusPenghuni(null, form({ penghuniId: "p1" }));
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("diubah orang lain") });
+    expect(tx.penghuni.deleteMany).toHaveBeenCalledWith({ where: { id: "p1", kamarId: "k1" } });
+    expect(tx.kamar.update).not.toHaveBeenCalled();
+    expect(hapusFile).not.toHaveBeenCalled();
   });
 });

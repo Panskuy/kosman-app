@@ -78,6 +78,30 @@ export const dataPenghuniSchema = z.object({
   tanggalMasuk: tanggal,
 });
 
+/** "  budi   SANTOSO " dan "Budi Santoso" dianggap nama yang sama. */
+const samakanNama = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * Kontak darurat harus orang lain: nama dan nomor HP-nya masing-masing tidak boleh sama dengan
+ * penghuni (CR-002). Nomor HP sudah dinormalisasi oleh schema. null jika tidak ada masalah.
+ * Di luar schema karena saat mengubah data, nama penghuni diambil dari akunnya, bukan dari form.
+ */
+export function errorKontakDarurat(data: {
+  nama: string;
+  noHp: string;
+  kontakDaruratNama: string;
+  kontakDaruratHp: string;
+}): Record<string, string[]> | null {
+  const error: Record<string, string[]> = {};
+  if (samakanNama(data.kontakDaruratNama) === samakanNama(data.nama)) {
+    error.kontakDaruratNama = ["Isi nama orang lain, bukan penghuni sendiri"];
+  }
+  if (data.kontakDaruratHp === data.noHp) {
+    error.kontakDaruratHp = ["Isi nomor HP orang lain, bukan nomor penghuni sendiri"];
+  }
+  return Object.keys(error).length > 0 ? error : null;
+}
+
 /**
  * Pasangan sekamar. Aturan kos: satu kamar boleh diisi 2 orang hanya jika suami-istri;
  * bukti nikah diperiksa langsung oleh pengelola, tidak diunggah. Yang disimpan: nama,
