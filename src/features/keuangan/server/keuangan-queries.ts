@@ -17,7 +17,7 @@ export function rentangPeriode(p: Periode) {
   };
 }
 
-/** Kategori aktif yang boleh dipilih untuk transaksi manual (tanpa kategori sistem Sewa dan Deposit). */
+/** Kategori aktif yang boleh dipilih untuk transaksi manual (tanpa kategori sistem Sewa). */
 export async function ambilKategoriManual() {
   await requirePermission({ keuangan: ["create"] });
   const data = await prisma.kategoriKeuangan.findMany({

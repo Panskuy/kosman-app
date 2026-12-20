@@ -14,10 +14,11 @@ export const NADA_JENIS: Record<JenisTransaksi, NadaStatus> = {
 };
 
 /**
- * Kategori yang hanya diisi sistem: Sewa dari pembayaran yang diverifikasi, Deposit dari booking yang disetujui.
+ * Kategori yang hanya diisi sistem: Sewa dari pembayaran yang diverifikasi.
  * ASUMSI: tidak boleh dipilih untuk transaksi manual, agar laporan tidak menghitung uang yang sama dua kali.
+ * Deposit dicatat manual: booking lewat WhatsApp, jadi tidak ada sumber otomatisnya.
  */
-export const KODE_KATEGORI_SISTEM = ["SEWA", "DEPOSIT"] as const;
+export const KODE_KATEGORI_SISTEM = ["SEWA"] as const;
 
 export function kategoriSistem(kode: string | null): boolean {
   return kode !== null && (KODE_KATEGORI_SISTEM as readonly string[]).includes(kode);

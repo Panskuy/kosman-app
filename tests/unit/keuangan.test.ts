@@ -82,9 +82,9 @@ describe("transaksiSchema", () => {
     expect(transaksiSchema.safeParse({ ...isian, keterangan: "a".repeat(201) }).success).toBe(false);
   });
 
-  it("kategori Sewa dan Deposit hanya untuk sistem", () => {
+  it("hanya kategori Sewa yang khusus sistem; Deposit dicatat manual", () => {
     expect(kategoriSistem("SEWA")).toBe(true);
-    expect(kategoriSistem("DEPOSIT")).toBe(true);
+    expect(kategoriSistem("DEPOSIT")).toBe(false);
     expect(kategoriSistem("PEMASUKAN_LAIN")).toBe(false);
     expect(kategoriSistem(null)).toBe(false);
   });
@@ -110,6 +110,16 @@ describe("catatTransaksi", () => {
         dicatatOlehId: "pemilik-1",
       },
       select: { id: true },
+    });
+  });
+
+  it("deposit bisa dicatat manual sebagai pemasukan", async () => {
+    prismaMock.kategoriKeuangan.findUnique.mockResolvedValue({ jenis: "PEMASUKAN", kode: "DEPOSIT", aktif: true });
+    await expect(catatTransaksi(null, form({ ...isian, kategoriId: "katdeposit", nominal: "500.000" }))).rejects.toThrow("REDIRECT");
+    expect(prismaMock.transaksiKeuangan.create.mock.calls[0][0].data).toMatchObject({
+      jenis: "PEMASUKAN",
+      kategoriId: "katdeposit",
+      nominal: 500000,
     });
   });
 
@@ -187,7 +197,7 @@ describe("query", () => {
       { id: "c", nama: "Pemasukan Lain", jenis: "PEMASUKAN", kode: "PEMASUKAN_LAIN" },
       { id: "d", nama: "Servis AC", jenis: "PENGELUARAN", kode: null },
     ]);
-    expect((await ambilKategoriManual()).map((k) => k.id)).toEqual(["c", "d"]);
+    expect((await ambilKategoriManual()).map((k) => k.id)).toEqual(["b", "c", "d"]);
   });
 
   it("total per jenis dan penanda transaksi otomatis", async () => {
