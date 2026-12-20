@@ -351,7 +351,7 @@ Setiap layar yang menampilkan data wajib punya keadaan kosong, memuat, dan galat
 | Kosong, pertama kali | Satu kalimat penjelasan dan satu tombol yang mengisinya | Admin kamar: "Belum ada kamar. Tambahkan kamar pertama agar tampil di halaman publik." [Tambah kamar] |
 | Kosong, karena filter | Sebut filternya dan cara mengembalikan | "Tidak ada kamar Non-AC yang kosong." [Tampilkan semua tipe] |
 | Kosong, publik | Jujur dan beri kontak | "Semua kamar sedang terisi. Hubungi pengelola di [nomor WhatsApp] untuk info kamar berikutnya." |
-| Memuat | Kerangka berbentuk komponen asli (kartu, ubin, baris) dan teks untuk pembaca layar "Memuat daftar kamar" | |
+| Memuat | Teks menu yang diklik berkedip pelan sampai halamannya siap, dan teks untuk pembaca layar (`LabelMenu`). Tanpa `loading.tsx`, lihat ATURAN-KODE §7 | "Pembayaran (sedang dimuat)" |
 | Galat | Apa yang gagal dan apa yang bisa dilakukan | "Daftar kamar gagal dimuat. Periksa koneksi lalu coba lagi." [Coba lagi] |
 | Galat unggah | Sebut batasnya | "File lebih dari 5 MB. Pilih file yang lebih kecil." |
 | Tidak berhak | Jelaskan tanpa membuka data | "Halaman ini hanya untuk Pemilik." |
@@ -427,7 +427,7 @@ Daftar perubahan yang dibutuhkan agar aplikasi mengikuti dokumen ini.
 - [x] `src/app/layout.tsx`: `Plus_Jakarta_Sans` (400, 500, 600, 700) dan `Fraunces` (600), `--font-display` untuk judul.
 - [x] `src/components/ui/Button.tsx`: radius 10, tombol sekunder memakai tepi `garis-input`.
 - [x] `src/components/ui/Input.tsx` (juga Select, Textarea): tinggi 48, radius 10, tepi `garis-input`, placeholder `redup`, cincin fokus solid `brand`.
-- [x] Komponen: `PelatKamar`, `Chip` (status; pemetaan §6.3 di tiap modul), kotak unggah (di `FormUnggahBukti` dan `FormKomplain`), `KeadaanGalat`, `KeadaanMemuat`, `FilterSegmen` (berbasis tautan, dipakai di `/admin/komplain`).
+- [x] Komponen: `PelatKamar`, `Chip` (status; pemetaan §6.3 di tiap modul), kotak unggah (di `FormUnggahBukti` dan `FormKomplain`), `KeadaanGalat`, `LabelMenu` (keadaan memuat), `FilterSegmen` (berbasis tautan, dipakai di `/admin/komplain`).
 - [x] `UbinKamar` dan legenda (di `features/dashboard/components/PapanKamar.tsx`) dan `PanelPerluTindakan` di `/admin/dashboard`. Di panel, bukti bayar memakai angka `warn` (menunggu keputusan pemilik). Detail kamar dibuka di dialog; foto identitas di dialog itu tampil statis, bukan galeri, karena dialog di dalam dialog ikut menutup induknya.
 - [ ] Komponen yang belum: `KartuKamar`, `KeadaanKosong` (dibuat bersama halaman kamar publik).
 - [x] Navigasi penghuni empat tab (Beranda, Tagihan, Komplain, Profil) sesuai §6.8.

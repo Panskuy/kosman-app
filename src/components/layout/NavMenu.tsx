@@ -7,6 +7,8 @@ import { Gambar, type NamaIkon } from "@/components/shared/Ikon";
 import type { MenuGroup } from "@/config/navigation";
 import { cn } from "@/lib/cn";
 
+import { LabelMenu } from "./LabelMenu";
+
 const IKON_MENU: Record<string, NamaIkon> = {
   "/admin/dashboard": "petak",
   "/admin/kamar": "pintu",
@@ -56,7 +58,7 @@ export function NavMenu({ groups, onNavigate }: Props) {
                     )}
                   >
                     <Gambar nama={IKON_MENU[item.href] ?? "petak"} />
-                    {item.label}
+                    <LabelMenu label={item.label} />
                   </Link>
                 </li>
               );

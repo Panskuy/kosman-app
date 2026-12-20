@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { MENU_PENGHUNI } from "@/config/navigation";
 import { cn } from "@/lib/cn";
 
+import { LabelMenu } from "./LabelMenu";
+
 /**
  * Tab penghuni (DESIGN.md §6.8): navigasi bawah tetap di HP, deretan tab di header pada layar lebar.
  * Tab aktif: teks brand tebal + garis 3 px, jadi tidak bergantung pada warna saja.
@@ -39,7 +41,7 @@ export function NavPenghuni({ posisi, terang = false }: { posisi: "bawah" | "ata
                   !aktif && !terang && "text-redup hover:text-tinta",
                 )}
               >
-                {item.label}
+                <LabelMenu label={item.label} />
               </Link>
             </li>
           );

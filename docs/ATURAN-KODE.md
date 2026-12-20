@@ -271,7 +271,8 @@ export async function buatKamar(input: unknown): Promise<ActionResult<{ id: stri
 - Komponen dasar (Button, Input, Badge, Modal) dibuat sekali di `components/ui/` dan dipakai ulang. Jangan membuat tombol baru di tiap halaman.
 - Desain mengikuti mockup yang disetujui di WBS 1.2.4. Perubahan tampilan besar dibahas dengan UI/UX dulu.
 - Tampilan wajib nyaman di HP, karena penghuni dan calon penghuni kebanyakan membuka dari HP.
-- Setiap daftar punya 3 keadaan: **memuat**, **kosong**, dan **error**.
+- Setiap daftar punya 3 keadaan: **memuat**, **kosong**, dan **error**. Keadaan memuat ditunjukkan `LabelMenu` di menu.
+- **Jangan memakai `loading.tsx`.** Di Next 15.5 file itu membuat aksi di halamannya sering macet di "Menyimpan..." walau datanya sudah tersimpan (terukur 41 dari 60 kali di penerbitan tagihan, 0 dari 60 tanpa file itu), dan membuat halaman yang ditolak berstatus 200, bukan 403.
 - Tombol submit dinonaktifkan saat proses berjalan, untuk mencegah data dobel (penghuni/pembayaran terkirim dua kali).
 - Aksi yang tidak bisa dibatalkan (hapus kamar, tolak bukti bayar) wajib konfirmasi.
 - Format seragam lewat helper di `src/lib/`: rupiah `Rp1.500.000`, tanggal `9 Des 2026`.
