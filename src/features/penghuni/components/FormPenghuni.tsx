@@ -2,7 +2,7 @@
 
 import type { JenisIdentitas, JenisKelamin } from "@prisma/client";
 import Link from "next/link";
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
 import { InfoLoginSalin } from "@/components/shared/InfoLoginSalin";
 import { PasswordBaruField } from "@/components/shared/PasswordBaruField";
@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { PilihanTombol } from "@/components/ui/PilihanTombol";
 import { Select } from "@/components/ui/Select";
-import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
 import { perkecilFoto } from "@/lib/perkecil-foto";
 import type { ActionResult } from "@/types/action-result";
@@ -26,8 +25,6 @@ import {
   JENIS_KELAMIN_LABEL,
 } from "../schemas/penghuni-schema";
 import type { AkunPenghuniBaru } from "../server/penghuni-actions";
-
-import { PesanScan, useScanKartu } from "./ScanKartu";
 
 const UKURAN_MAKS = 5 * 1024 * 1024;
 
@@ -73,7 +70,6 @@ function KotakUnggah({
   error,
   disabled,
   onPilih,
-  children,
 }: {
   nama: string;
   judul: string;
@@ -82,9 +78,7 @@ function KotakUnggah({
   pilihLabel: string;
   error?: string;
   disabled: boolean;
-  onPilih: (file: File | undefined) => void;
-  /** Pesan hasil scan, ditaruh tepat di bawah kotak. */
-  children?: React.ReactNode;
+  onPilih: () => void;
 }) {
   const [namaFile, setNamaFile] = useState<string>();
   return (
@@ -107,25 +101,22 @@ function KotakUnggah({
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
           onChange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            onPilih(file);
-            setNamaFile(file?.name);
+            onPilih();
+            setNamaFile(e.currentTarget.files?.[0]?.name);
           }}
           aria-labelledby={`${nama}-judul`}
           aria-invalid={error ? true : undefined}
-          aria-describedby={`${error ? `${nama}-error` : `${nama}-info`} ${nama}-scan`}
+          aria-describedby={error ? `${nama}-error` : `${nama}-info`}
           disabled={disabled}
           className="sr-only"
         />
       </label>
       {error && <FieldError id={`${nama}-error`} message={error} />}
-      {children}
     </div>
   );
 }
 
 const PETUNJUK_FILE = "JPG, PNG, WebP, atau PDF, maksimal 5 MB. Hanya pemilik yang bisa melihat file ini.";
-const PETUNJUK_SCAN = "Foto kartu dibaca otomatis untuk mengisi nama. ";
 
 /**
  * Satu bagian form. Di layar lebar judul dan keterangan di kiri, isian di kanan,
@@ -184,16 +175,7 @@ export function FormPenghuni(props: Props) {
   // Saat mengubah, KTP pasangan lama tetap dipakai jika tidak diganti.
   const adaKtpPasanganLama = Boolean(awal?.pasanganNama);
   const [pasanganNama, setPasanganNama] = useState(awal?.pasanganNama ?? "");
-  // Nama yang sudah diketik admin tidak ditimpa hasil scan.
-  const namaDiketik = useRef(false);
-  const pasanganDiketik = useRef(Boolean(awal?.pasanganNama));
-  // Jenis kelamin yang sudah dipilih admin (atau tersimpan) juga tidak ditimpa.
-  const kelaminDipilih = useRef(Boolean(awal?.jenisKelamin));
-  const kelaminPasanganDipilih = useRef(Boolean(awal?.pasanganJenisKelamin));
   const opsiKelamin = JENIS_KELAMIN.map((k) => ({ nilai: k, label: JENIS_KELAMIN_LABEL[k] }));
-  const scanIdentitas = useScanKartu(UKURAN_MAKS);
-  const scanPasangan = useScanKartu(UKURAN_MAKS);
-  const namaDariScan = scanIdentitas.status.tahap === "selesai" && scanIdentitas.status.namaDiisi;
 
   const err = state && !state.ok ? state.fieldErrors : undefined;
   const hariTempo = jatuhTempo(tanggalMasuk);
@@ -298,22 +280,10 @@ export function FormPenghuni(props: Props) {
                   {...attr("name")}
                   autoComplete="off"
                   value={akun.name}
-                  onChange={(e) => {
-                    namaDiketik.current = e.target.value !== "";
-                    setAkun((v) => ({ ...v, name: e.target.value }));
-                  }}
-                  aria-describedby={err?.name ? "name-error" : "name-info"}
+                  onChange={(e) => setAkun((v) => ({ ...v, name: e.target.value }))}
                   required
                 />
-                {err?.name ? (
-                  <FieldError id="name-error" message={err.name[0]} />
-                ) : (
-                  <p id="name-info" className={cn("text-sm", namaDariScan ? "text-ok" : "text-redup")}>
-                    {namaDariScan
-                      ? "Diisi dari foto identitas. Cocokkan ejaannya dengan kartu."
-                      : "Terisi otomatis setelah foto KTP/KTM dipilih di bagian Kontak dan identitas."}
-                  </p>
-                )}
+                <FieldError id="name-error" message={err?.name?.[0]} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="email">Email</Label>
@@ -394,10 +364,7 @@ export function FormPenghuni(props: Props) {
               judul="Jenis kelamin"
               opsi={opsiKelamin}
               nilai={kelamin}
-              onPilih={(k) => {
-                kelaminDipilih.current = true;
-                setKelamin(k);
-              }}
+              onPilih={setKelamin}
               error={err?.jenisKelamin?.[0]}
               disabled={pending}
             />
@@ -418,36 +385,11 @@ export function FormPenghuni(props: Props) {
             judul={props.mode === "ubah" ? "Ganti foto identitas" : "Foto identitas"}
             opsional={props.mode === "ubah"}
             pilihLabel="Pilih file KTP atau KTM"
-            petunjuk={`${props.mode === "tambah" ? PETUNJUK_SCAN : ""}${PETUNJUK_FILE}${props.mode === "ubah" ? " Kosongkan jika tidak diganti." : ""}`}
+            petunjuk={`${PETUNJUK_FILE}${props.mode === "ubah" ? " Kosongkan jika tidak diganti." : ""}`}
             error={errorUkuran.fotoIdentitas ?? err?.fotoIdentitas?.[0]}
             disabled={pending}
-            onPilih={(file) => {
-              setErrorUkuran((u) => ({ ...u, fotoIdentitas: undefined }));
-              scanIdentitas.mulai(file, (hasil) => {
-                if (hasil.jenis) setJenis(hasil.jenis);
-                const kelaminBaru = hasil.jenisKelamin;
-                const kelaminDiisi = Boolean(kelaminBaru) && !kelaminDipilih.current;
-                if (kelaminBaru && kelaminDiisi) setKelamin(kelaminBaru);
-                const nama = hasil.nama;
-                if (props.mode !== "tambah" || !nama || namaDiketik.current) return { namaDiisi: false, kelaminDiisi };
-                setAkun((v) => ({ ...v, name: nama }));
-                return { namaDiisi: true, kelaminDiisi };
-              });
-            }}
-          >
-            <PesanScan
-              id="fotoIdentitas-scan"
-              status={scanIdentitas.status}
-              denganKelamin
-              keteranganNama={(diisi) =>
-                props.mode === "ubah"
-                  ? "Jenis identitas sudah disesuaikan."
-                  : diisi
-                    ? "Nama lengkap dan jenis identitas sudah diisi."
-                    : "Nama lengkap yang sudah diketik tidak diubah."
-              }
-            />
-          </KotakUnggah>
+            onPilih={() => setErrorUkuran((u) => ({ ...u, fotoIdentitas: undefined }))}
+          />
         </Bagian>
 
         <Bagian
@@ -477,10 +419,7 @@ export function FormPenghuni(props: Props) {
                     {...attr("pasanganNama")}
                     autoComplete="off"
                     value={pasanganNama}
-                    onChange={(e) => {
-                      pasanganDiketik.current = e.target.value !== "";
-                      setPasanganNama(e.target.value);
-                    }}
+                    onChange={(e) => setPasanganNama(e.target.value)}
                     required
                   />
                   <FieldError id="pasanganNama-error" message={err?.pasanganNama?.[0]} />
@@ -503,10 +442,7 @@ export function FormPenghuni(props: Props) {
                   judul="Jenis kelamin pasangan"
                   opsi={opsiKelamin}
                   nilai={kelaminPasangan}
-                  onPilih={(k) => {
-                    kelaminPasanganDipilih.current = true;
-                    setKelaminPasangan(k);
-                  }}
+                  onPilih={setKelaminPasangan}
                   error={err?.pasanganJenisKelamin?.[0]}
                   disabled={pending}
                 />
@@ -516,33 +452,11 @@ export function FormPenghuni(props: Props) {
                 judul={adaKtpPasanganLama ? "Ganti KTP pasangan" : "KTP pasangan"}
                 opsional={adaKtpPasanganLama}
                 pilihLabel="Pilih file KTP pasangan"
-                petunjuk={`${PETUNJUK_SCAN}${PETUNJUK_FILE}${adaKtpPasanganLama ? " Kosongkan jika tidak diganti." : ""}`}
+                petunjuk={`${PETUNJUK_FILE}${adaKtpPasanganLama ? " Kosongkan jika tidak diganti." : ""}`}
                 error={errorUkuran.fotoPasangan ?? err?.fotoPasangan?.[0]}
                 disabled={pending}
-                onPilih={(file) => {
-                  setErrorUkuran((u) => ({ ...u, fotoPasangan: undefined }));
-                  scanPasangan.mulai(file, (hasil) => {
-                    if (hasil.jenis !== "KTP") return { namaDiisi: false };
-                    const kelaminBaru = hasil.jenisKelamin;
-                    const kelaminDiisi = Boolean(kelaminBaru) && !kelaminPasanganDipilih.current;
-                    if (kelaminBaru && kelaminDiisi) setKelaminPasangan(kelaminBaru);
-                    const nama = hasil.nama;
-                    if (!nama || pasanganDiketik.current) return { namaDiisi: false, kelaminDiisi };
-                    setPasanganNama(nama);
-                    return { namaDiisi: true, kelaminDiisi };
-                  });
-                }}
-              >
-                <PesanScan
-                  id="fotoPasangan-scan"
-                  status={scanPasangan.status}
-                  wajibKtp
-                  denganKelamin
-                  keteranganNama={(diisi) =>
-                    diisi ? "Nama pasangan sudah diisi." : "Nama pasangan yang sudah diketik tidak diubah."
-                  }
-                />
-              </KotakUnggah>
+                onPilih={() => setErrorUkuran((u) => ({ ...u, fotoPasangan: undefined }))}
+              />
             </>
           )}
           {props.mode === "ubah" && adaKtpPasanganLama && !adaPasangan && (
@@ -552,7 +466,7 @@ export function FormPenghuni(props: Props) {
           )}
         </Bagian>
 
-        <Bagian id="darurat" judul="Kontak darurat" keterangan="Dihubungi jika terjadi sesuatu pada penghuni.">
+        <Bagian id="darurat" judul="Kontak darurat" keterangan="Dihubungi jika terjadi sesuatu pada penghuni. Harus orang lain, bukan penghuni sendiri.">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="kontakDaruratNama">Nama</Label>

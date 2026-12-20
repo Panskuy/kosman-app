@@ -456,6 +456,10 @@ Jangan dikerjakan tanpa change request (WBS 1.8.3) yang disetujui sponsor:
 
 ## 11. Catatan Perubahan
 
+### 20 Des 2026
+
+- **Scan KTP/KTM (OCR) dihapus**, karena di luar charter. Nama, jenis identitas, dan jenis kelamin diisi pengelola sendiri; unggah foto KTP/KTM tetap wajib (Deliverable 3.4). Dependensi `tesseract.js` dan `@tesseract.js-data/ind`, folder `public/ocr`, dan izin CSP `'wasm-unsafe-eval'` ikut dihapus.
+
 ### 12 Des 2026
 
 - **Landing page publik di `/`** (di luar charter awal; **perlu persetujuan change request dari PM**). Sebelumnya `/` langsung mengalihkan ke `/kamar`. Daftar kamar tetap di `/kamar` (Deliverable 3.2).
@@ -629,7 +633,7 @@ Setiap perubahan status task atau dokumen proyek dicatat di sini, terbaru di ata
 - **Pencatatan keuangan 1.4.6.2 dibuat** di `/admin/keuangan` (menu Pemasukan & Pengeluaran aktif, hanya Pemilik):
   - Daftar transaksi per bulan (tabel di layar lebar, kartu di HP) dengan total pemasukan, pengeluaran, dan selisih. Transaksi otomatis dari pembayaran ditandai "Otomatis".
   - Catat, ubah, dan hapus transaksi manual. Jenis transaksi diambil dari kategorinya, pencatat dari sesi. Nominal menerima "1.500.000" atau "Rp 1.500.000"; tanggal tidak boleh setelah hari ini.
-  - Asumsi: kategori sistem Sewa Bulanan dan Deposit/DP tidak bisa dipilih manual (agar tidak terhitung dua kali di laporan); transaksi otomatis tidak bisa diubah atau dihapus (ubah/hapus bersyarat `pembayaranId` dan `bookingId` kosong).
+  - Asumsi: kategori sistem Sewa Bulanan tidak bisa dipilih manual (agar tidak terhitung dua kali di laporan); Deposit/DP dicatat manual sejak 20 Des 2026 karena booking lewat WhatsApp tidak punya sumber otomatis; transaksi otomatis tidak bisa diubah atau dihapus (ubah/hapus bersyarat `pembayaranId` dan `bookingId` kosong).
   - Kategori yang dipakai masih contoh dari `prisma/seed.ts`. Daftar final menunggu Q7.
   - Unit test baru: `tests/unit/keuangan.test.ts`.
 

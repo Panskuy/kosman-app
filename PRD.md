@@ -331,6 +331,8 @@ Nomor WhatsApp pengelola diatur lewat variabel lingkungan `WA_PENGELOLA`. Jika k
 
 Belum diatur charter: hak Penjaga Kos atas data penghuni (Q2) dan transisi kamar dari Terbooking ke Terisi (Q3). Setelah CR-01, penghuni didaftarkan Pemilik beserta akun loginnya dalam satu langkah, dan kamar otomatis menjadi Terisi (FR-BKG-W5).
 
+**Aturan hunian & pasangan sekamar (keputusan tim, menunggu persetujuan sponsor bersama CR-02):** satu kamar boleh diisi dua orang hanya jika suami-istri (selain itu satu orang per kamar). Jika tinggal bersama pasangan, pengelola mencatat nama, nomor HP, jenis kelamin, dan foto KTP pasangan (hanya dapat dilihat Pemilik). Pasangan tidak memiliki akun sendiri; tagihan, komplain, dan pengumuman tetap melalui akun penghuni utama.
+
 ### 3.5 Modul Pembayaran dan Riwayat Transaksi
 
 **WBS**
@@ -516,7 +518,7 @@ Aturan yang tertulis di charter:
 | BR-06 | Hanya pemilik yang memverifikasi bukti pembayaran (DP dan bulanan) dan menyetujui booking. Setelah CR-01 tidak ada DP dan persetujuan booking di aplikasi; yang diverifikasi pemilik hanya pembayaran bulanan. | T4, CR-01 |
 | BR-07 | Status pembayaran menjadi lunas hanya setelah bukti diverifikasi pemilik. | T5 3.10 |
 | BR-08 | Pengingat tagihan otomatis dikirim H-3 sebelum jatuh tempo. | T4, T5 |
-| BR-09 | Pengingat memakai kanal tidak berbayar (email atau WhatsApp manual/link). WhatsApp Business API dan SMS gateway di luar scope. | §4.4, §4.6 |
+| BR-09 | Pengingat memakai kanal tidak berbayar (charter mencontohkan email atau WhatsApp; tim memilih **notifikasi in-app** di beranda penghuni). WhatsApp Business API dan SMS gateway di luar scope. | §4.4, §4.6 |
 | BR-10 | Pembayaran tidak lewat payment gateway; pembayaran selalu dibuktikan dengan unggah bukti. | §4.4 |
 | BR-11 | Status penanganan komplain: diterima, diproses, selesai. | T4, T5 |
 | BR-12 | Komplain per kamar dapat disertai foto. | T4, T5 |
@@ -542,8 +544,8 @@ Charter menetapkan ERD yang mencakup kamar, penghuni, booking, pembayaran, kompl
 | Data | Atribut yang disebut charter |
 |---|---|
 | Akun | Jenis akun: Pemilik, Penjaga Kos, Penghuni |
-| Kamar | Tipe (AC/Non-AC), harga, fasilitas, foto, status (terisi, kosong, terbooking) |
-| Penghuni | Foto KTP/KTM, nomor HP aktif, kontak darurat; terhubung dengan kamar yang ditempati. Ditambah jenis kelamin (CR-02) |
+| Kamar | Tipe (AC/Non-AC), harga, ukuran (panjang & lebar), fasilitas, foto, status (terisi, kosong, terbooking) |
+| Penghuni | Foto KTP/KTM, nomor HP aktif, kontak darurat; terhubung dengan kamar yang ditempati. Ditambah jenis kelamin dan data pasangan sekamar (nama, nomor HP, jenis kelamin, foto KTP) (CR-02) |
 | Booking | Kamar yang dipilih, data calon penghuni, bukti DP, status persetujuan. Setelah CR-01 tidak dipakai: booking terjadi di WhatsApp. Tabel `Booking` di skema dihapus lewat migrasi setelah CR-01 disetujui |
 | Pembayaran | Pembayaran bulanan, bukti pembayaran, status (sudah atau belum bayar, lunas setelah verifikasi), jatuh tempo |
 | Komplain | Jenis (per kamar atau umum), kamar (untuk komplain per kamar), pembuat, foto, status (diterima, diproses, selesai) |
@@ -768,7 +770,7 @@ Catatan: panduan pengguna menurut charter ditujukan untuk **pemilik dan penjaga 
 | No | Perubahan | Alasan | Dampak | Status |
 |---|---|---|---|---|
 | CR-01 | **Booking lewat WhatsApp, tanpa DP.** Menggantikan FR-BKG-01 sampai 05 dengan FR-BKG-W1 sampai W5 (modul 3.3). Status "Terbooking" diubah manual oleh Pemilik atau Penjaga Kos; penghuni didaftarkan Pemilik dalam satu langkah (akun dan data hunian). | Keputusan tim 10 Des 2026: pemesanan dan kesepakatan dilakukan di WhatsApp, tanpa DP. Alasan bisnis dilengkapi PM saat mengajukan CR ke sponsor. | Modul 3.3 jauh lebih kecil: form booking, unggah DP, notifikasi, dan antrean persetujuan tidak dibangun (WBS 1.4.1 sekitar 5 hari kerja). Kriteria penerimaan deliverable 3.3 perlu diganti. Tabel `Booking` di skema tidak dipakai. | Keputusan tim 10 Des 2026, **menunggu persetujuan sponsor** |
-| CR-02 | **Scan KTP/KTM dengan OCR** di form penghuni: jenis kartu dikenali otomatis, nama dan jenis kelamin terisi dari foto, tetap diperiksa admin. Data penghuni bertambah kolom wajib **jenis kelamin**, untuk penghuni dan pasangan sekamarnya. | Permintaan tim: nama dan jenis kelamin penghuni terbaca otomatis dari kartu identitas saat didaftarkan. | Fitur tambahan di modul 3.4, berjalan di browser tanpa biaya layanan. Dua dependensi baru (tesseract.js). Satu migrasi skema (kolom jenis kelamin di data penghuni). | Sudah dikerjakan 10 Des 2026, **menunggu persetujuan sponsor** |
+| CR-02 | **Jenis kelamin penghuni.** Data penghuni bertambah kolom wajib jenis kelamin, untuk penghuni dan pasangan sekamarnya, dipilih pengelola di form penghuni. | Permintaan tim saat pengembangan modul 3.4. | Migrasi skema untuk kolom jenis kelamin penghuni dan pasangan. | Sudah dikerjakan 10 Des 2026, **menunggu persetujuan sponsor**. Scan KTP/KTM (OCR) yang semula bagian dari CR ini dihapus 20 Des 2026 |
 
 ---
 
@@ -817,7 +819,7 @@ Ditemukan saat membaca charter. Tidak mengubah kebutuhan produk, tetapi sebaikny
 | Terbooking | Status kamar yang sudah disepakati lewat WhatsApp tetapi penghuninya belum masuk. Diubah manual oleh Pemilik atau Penjaga Kos (CR-01) |
 | Komplain per kamar | Laporan kerusakan fasilitas di kamar tertentu, dapat disertai foto |
 | Komplain umum (central) | Tiket untuk masalah area bersama, misalnya selokan tersumbat |
-| Penunggak | Penghuni yang belum membayar tagihan bulan berjalan |
+| Penunggak | Penghuni yang masih memiliki tagihan belum lunas sampai dengan bulan yang dipilih pada laporan |
 | H-3 | Tiga hari sebelum tanggal jatuh tempo |
 | UAT | User Acceptance Testing, pengujian penerimaan bersama pengelola kos |
 | Change request | Permintaan perubahan scope atau jadwal yang harus disetujui sponsor (WBS 1.8.3) |
@@ -832,3 +834,5 @@ Ditemukan saat membaca charter. Tidak mengubah kebutuhan produk, tetapi sebaikny
 | 1.0 | 9 Desember 2026 | Versi awal, disusun dari Project Charter Kelompok 3 (status Draft) |
 | 1.1 | 10 Desember 2026 | Menambah daftar change request (§19.1): CR-01 booking lewat WhatsApp tanpa DP, CR-02 scan KTP/KTM. Modul 3.3, alur 8.1, BR-03, BR-06, data Booking, Q1, Q3, Q4, Q5, Q8, dan glosarium diberi catatan perubahan. Teks asal charter tetap dipertahankan |
 | 1.2 | 11 Desember 2026 | §15: Q9 sampai Q14 diisi asumsi kerja sesuai aplikasi, menunggu konfirmasi pemilik |
+| 1.3 | 19 Desember 2026 | Melengkapi aturan pasangan sekamar (modul 3.4, §10), ukuran kamar (§10), kanal notifikasi in-app (BR-09), dan definisi Penunggak (§22) |
+| 1.4 | 20 Desember 2026 | CR-02: scan KTP/KTM (OCR) dihapus, tersisa kolom jenis kelamin |

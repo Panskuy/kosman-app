@@ -10,8 +10,7 @@ const dev = process.env.NODE_ENV !== "production";
  */
 const csp = [
   "default-src 'self'",
-  // 'wasm-unsafe-eval': mesin OCR (WebAssembly) untuk scan KTP/KTM di form penghuni.
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   // Peta lokasi di landing page (Google Maps).
