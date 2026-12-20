@@ -33,6 +33,7 @@ export async function ambilDaftarKamarAdmin(filter: { status?: StatusKamar; hala
       panjangCm: true,
       lebarCm: true,
       status: true,
+      penghuni: { select: { id: true } },
       _count: { select: { foto: true } },
     },
     orderBy: [{ nomor: "asc" }, { id: "asc" }],

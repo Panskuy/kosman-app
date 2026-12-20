@@ -17,7 +17,10 @@ const KETERANGAN: Record<StatusKamar, string> = {
   TERISI: "Sedang ditempati penghuni.",
 };
 
-type Props = { kamar: { id: string; nomor: string; status: StatusKamar } };
+type Props = {
+  /** `penghuni` terisi jika kamar masih ditempati: statusnya hanya boleh Terisi (dicek ulang di server). */
+  kamar: { id: string; nomor: string; status: StatusKamar; penghuni: { id: string } | null };
+};
 
 function FormUbahStatus({ kamar, onClose }: Props & { onClose: () => void }) {
   const [state, formAction, pending] = useActionState(ubahStatusKamar, null);
@@ -47,17 +50,25 @@ function FormUbahStatus({ kamar, onClose }: Props & { onClose: () => void }) {
       {/* status yang dilihat user saat membuka dialog, dicek ulang di server */}
       <input type="hidden" name="statusLama" value={kamar.status} />
 
+      {kamar.penghuni && (
+        <p className="rounded-[10px] bg-warn-soft px-3 py-2.5 text-sm text-warn">
+          Kamar ini masih tercatat punya penghuni, jadi statusnya harus Terisi. Status berubah menjadi Kosong setelah
+          Pemilik mengeluarkan atau memindahkan penghuninya.
+        </p>
+      )}
+
       <fieldset className="flex flex-col gap-2" disabled={pending}>
         <legend className="sr-only">Status baru</legend>
         {STATUS_KAMAR.map((status) => {
           const sekarang = status === kamar.status;
+          const terkunci = sekarang || (kamar.penghuni !== null && status !== "TERISI");
           return (
             <label
               key={status}
               className={cn(
                 "flex flex-col gap-0.5 rounded-[10px] border p-3 text-sm",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
-                sekarang
+                terkunci
                   ? "cursor-not-allowed border-garis bg-latar text-redup"
                   : pilihan === status
                     ? "cursor-pointer border-brand bg-brand-soft"
@@ -71,13 +82,13 @@ function FormUbahStatus({ kamar, onClose }: Props & { onClose: () => void }) {
                   value={status}
                   checked={pilihan === status}
                   onChange={() => setPilihan(status)}
-                  disabled={sekarang}
+                  disabled={terkunci}
                   className="accent-brand"
                 />
                 {STATUS_KAMAR_LABEL[status]}
                 {sekarang && <span className="font-normal">(status sekarang)</span>}
               </span>
-              <span className={sekarang ? undefined : "text-redup"}>{KETERANGAN[status]}</span>
+              <span className={terkunci ? undefined : "text-redup"}>{KETERANGAN[status]}</span>
             </label>
           );
         })}

@@ -117,6 +117,9 @@ export async function ubahKamar(_prev: ActionResult | null, formData: FormData):
   return { ok: true, data: undefined, message: "Perubahan disimpan." };
 }
 
+/** Dilempar dari dalam transaksi agar perubahan status dibatalkan. */
+class KamarBerpenghuni extends Error {}
+
 export async function ubahStatusKamar(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   await requirePermission({ kamar: ["update-status"] });
 
@@ -131,30 +134,34 @@ export async function ubahStatusKamar(_prev: ActionResult | null, formData: Form
   const { kamarId, statusLama, statusBaru } = parsed.data;
   if (statusLama === statusBaru) return { ok: false, error: "Status yang dipilih sama dengan status sekarang." };
 
-  const hasil = await transaksi(async (tx) => {
-    if (statusBaru === "KOSONG") {
-      // Data penghuni masih menempel di kamar ini: kamar tidak boleh ditandai kosong,
-      // nanti bisa dibooking orang lain. Penghuni dikeluarkan dulu lewat modul Penghuni.
-      const penghuni = await tx.penghuni.findUnique({ where: { kamarId }, select: { id: true } });
-      if (penghuni) return "ada-penghuni" as const;
-    }
-    // TODO(WBS 1.4.1): tolak KOSONG jika masih ada booking DISETUJUI yang belum jadi penghuni.
+  let diubah: boolean;
+  try {
+    diubah = await transaksi(async (tx) => {
+      // TODO(WBS 1.4.1): tolak KOSONG jika masih ada booking DISETUJUI yang belum jadi penghuni.
 
-    // Syarat statusLama mencegah dua orang mengubah status bersamaan tanpa saling tahu.
-    const { count } = await tx.kamar.updateMany({
-      where: { id: kamarId, status: statusLama },
-      data: { status: statusBaru },
+      // Syarat statusLama mencegah dua orang mengubah status bersamaan tanpa saling tahu.
+      const { count } = await tx.kamar.updateMany({
+        where: { id: kamarId, status: statusLama },
+        data: { status: statusBaru },
+      });
+      if (count !== 1) return false;
+
+      // Kamar yang masih punya penghuni hanya boleh Terisi (CR-001); penghuni dikeluarkan lewat modul Penghuni.
+      // Dicek setelah update: baris kamar sudah terkunci, jadi penghuni tidak bisa masuk di antara cek dan update.
+      if (statusBaru !== "TERISI") {
+        const penghuni = await tx.penghuni.findUnique({ where: { kamarId }, select: { id: true } });
+        if (penghuni) throw new KamarBerpenghuni();
+      }
+      return true;
     });
-    return count === 1 ? ("ok" as const) : ("berubah" as const);
-  });
-
-  if (hasil === "ada-penghuni") {
+  } catch (error) {
+    if (!(error instanceof KamarBerpenghuni)) throw error;
     return {
       ok: false,
-      error: "Kamar ini masih tercatat punya penghuni. Keluarkan penghuninya dulu di menu Penghuni.",
+      error: "Kamar ini masih tercatat punya penghuni, jadi statusnya harus Terisi. Pemilik bisa mengeluarkan penghuninya di menu Penghuni.",
     };
   }
-  if (hasil === "berubah") {
+  if (!diubah) {
     return { ok: false, error: "Status kamar sudah diubah orang lain. Muat ulang halaman lalu coba lagi." };
   }
 
